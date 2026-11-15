@@ -7,6 +7,7 @@ import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands
+from showdown_competitive import ShowdownCompetitive
 
 # Read token from the hosting environment first, then fall back to a local .env file.
 def _read_env_file_value(key):
@@ -30,7 +31,58 @@ def _read_env_file_value(key):
 TOKEN = os.getenv('DISCORD_TOKEN') or os.getenv('TOKEN') or _read_env_file_value('DISCORD_TOKEN') or _read_env_file_value('TOKEN')
 PREFIX = '!'
 RADIANT_EMOJI = '<:radiant:1567479696525103114>'
-DB = os.path.abspath(os.getenv('POKEMON_DB_PATH') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pokemon_game.db'))
+# Use one explicit persistent database path on hosting. If the configured file is
+# missing, stop instead of letting SQLite silently create a new empty database.
+_DB_ENV_PATH = (os.getenv('POKEMON_DB_PATH') or '').strip()
+_DB_DATA_DIR = (os.getenv('POKEMON_DATA_DIR') or '').strip()
+# Hosting should point POKEMON_DB_PATH at its persistent-volume file. The
+# POKEMON_DATA_DIR alternative is useful when the host supplies a mounted
+# persistent directory rather than a filename. Local development keeps the
+# historical beside-the-script default.
+if _DB_ENV_PATH:
+    DB = os.path.abspath(os.path.expanduser(_DB_ENV_PATH))
+elif _DB_DATA_DIR:
+    DB = os.path.abspath(os.path.join(os.path.expanduser(_DB_DATA_DIR), 'pokemon_game.db'))
+else:
+    DB = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pokemon_game.db'))
+ALLOW_NEW_DATABASE = os.getenv('POKEMON_ALLOW_NEW_DATABASE', '').strip() == '1'
+
+
+def _backup_database_before_migrations():
+    """Create a consistent SQLite snapshot before startup schema changes."""
+    if not os.path.isfile(DB):
+        return
+    backup_dir = os.path.join(os.path.dirname(DB), 'pokemon_game_backups')
+    os.makedirs(backup_dir, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')
+    backup_path = os.path.join(backup_dir, f'pokemon_game-{stamp}.db')
+    source = destination = None
+    try:
+        source = sqlite3.connect(DB, timeout=15.0)
+        destination = sqlite3.connect(backup_path)
+        source.backup(destination)
+        destination.close(); destination = None
+        source.close(); source = None
+        # Keep the newest 10 snapshots to avoid filling a small hosting disk.
+        snapshots = sorted(
+            (os.path.join(backup_dir, name) for name in os.listdir(backup_dir)
+             if name.startswith('pokemon_game-') and name.endswith('.db')),
+            key=os.path.getmtime,
+            reverse=True,
+        )
+        for stale in snapshots[10:]:
+            try: os.remove(stale)
+            except OSError: pass
+        print(f'[DATABASE BACKUP] Created pre-migration snapshot: {backup_path}')
+    except Exception as exc:
+        for conn in (destination, source):
+            if conn is not None:
+                try: conn.close()
+                except Exception: pass
+        try:
+            if os.path.exists(backup_path): os.remove(backup_path)
+        except OSError: pass
+        print(f'[DATABASE BACKUP WARNING] Snapshot failed; original database was not modified: {exc}')
 # Developer/owner Discord user IDs. Supports hosting variables or a local .env,
 # and accepts comma-, semicolon-, or whitespace-separated IDs.
 def _read_owner_ids():
@@ -276,6 +328,23 @@ def pv_candy_quest_progress(uid, kind, amount=1):
         c.execute(f'UPDATE pv_candy_quests SET {column}=MIN({column}+?,?) WHERE user_id=? AND day_key=?', (max(0,int(amount)), {'catches':5,'wins':3,'fish':3}[column], uid, day))
 
 def setup():
+    # Fail safely if deployment moved the bot but not its persistent database.
+    # SQLite otherwise creates a brand-new empty file, making every trainer look
+    # as though they need to run !start again. Set POKEMON_DB_PATH to the stable
+    # absolute path of the existing database on the hosting service.
+    if not os.path.isfile(DB) and not ALLOW_NEW_DATABASE:
+        raise RuntimeError(
+            f'Persistent Pokémon database not found at: {DB}. '
+            'The host may have started the bot in a fresh deployment directory. '
+            'Set POKEMON_DB_PATH to the absolute path of the existing database on the persistent volume '
+            '(or POKEMON_DATA_DIR to that persistent directory). Do not enable POKEMON_ALLOW_NEW_DATABASE '
+            'unless this is a deliberate first-time setup.'
+        )
+    if not os.path.isfile(DB):
+        os.makedirs(os.path.dirname(DB) or '.', exist_ok=True)
+    else:
+        _backup_database_before_migrations()
+    print(f'[DATABASE] Selected SQLite file: {DB}')
     # Configure WAL once at startup. Explicitly close this connection; sqlite3's
     # connection context manager commits/rolls back but does not close it.
     _conn = None
@@ -342,6 +411,7 @@ def setup():
             if iv_col not in pcols:
                 c.execute(f'ALTER TABLE pokemon ADD COLUMN {iv_col} INTEGER NOT NULL DEFAULT -1')
         # New global-spawn IV columns are nullable for compatibility with existing spawns.
+        c.execute('CREATE TABLE IF NOT EXISTS global_encounter(id INTEGER PRIMARY KEY CHECK(id=1),dex_id INTEGER,name TEXT,shiny INTEGER DEFAULT 1,level INTEGER DEFAULT 5,spawned_by INTEGER)')
         global_cols=[r[1] for r in c.execute('PRAGMA table_info(global_encounter)').fetchall()]
         for iv_col in ('iv_hp','iv_attack','iv_defense','iv_sp_attack','iv_sp_defense','iv_speed'):
             if iv_col not in global_cols:
@@ -11616,6 +11686,7 @@ class Bot(commands.Bot):
     async def setup_hook(self):
         await self.add_cog(Game(self));await self.add_cog(CarlStyleExtensions(self));await self.add_cog(EventsMissions(self))
         await self.add_cog(MMORPG(self))
+        await self.add_cog(ShowdownCompetitive(self))
         self.add_view(TicketPanelView(self))
         self.add_view(TicketCloseView(self, 0))
         await load_pokemon_list();await self.tree.sync()
@@ -11635,6 +11706,8 @@ class Bot(commands.Bot):
 
     async def on_command(self, ctx):
         ctx._pv_command_started = time.monotonic()
+        if ctx.command and ctx.command.qualified_name.lower().startswith('pv'):
+            print(f'[SHOWDOWN][COMMAND RECEIVED] !{ctx.command.qualified_name} author_id={ctx.author.id} guild_id={getattr(ctx.guild, "id", "DM")}')
 
     async def on_ready(self):
         print(f'Logged in as {self.user}')
@@ -11647,6 +11720,24 @@ class Bot(commands.Bot):
             print(f'[COMMAND REGISTRATION ERROR] Missing commands: {", ".join(missing)}')
         else:
             print('[COMMAND CHECK] Registered: !role, !dump, !setautorole, !ping')
+
+        # Showdown command registration diagnostics. This makes a missing cog or
+        # command visible in the hosting console instead of silently failing.
+        pv_group = self.get_command('pv')
+        pv_challenge = self.get_command('pv challenge')
+        if pv_group is None or pv_challenge is None:
+            print('[SHOWDOWN][COMMAND REGISTRATION ERROR] !pv or !pv challenge is NOT registered.')
+            print('[SHOWDOWN] Check that showdown_competitive.py is beside bot.py and imports successfully.')
+        else:
+            print('[SHOWDOWN][COMMAND CHECK] Registered: !pv, !pv formats, !pv challenge')
+        try:
+            from showdown_competitive import API_URL as _pv_api_url, API_KEY as _pv_api_key
+            if _pv_api_url and _pv_api_key:
+                print(f'[SHOWDOWN][CONFIG] Engine URL configured: {_pv_api_url}')
+            else:
+                print('[SHOWDOWN][CONFIG WARNING] SHOWDOWN_API_URL or SHOWDOWN_API_KEY is missing. Challenge messages can be created, but battles cannot start until the separate Showdown engine is configured.')
+        except Exception as _pv_config_error:
+            print(f'[SHOWDOWN][CONFIG ERROR] Could not inspect engine configuration: {_pv_config_error}')
     async def on_message(self, message):
         if message.author.bot:
             return
@@ -11743,6 +11834,15 @@ class Bot(commands.Bot):
         if isinstance(error, commands.CommandNotFound):
             content = (getattr(ctx.message, 'content', '') or '').strip().lower()
             requested = ('!role', '!dump', '!setautorole', '!ping')
+            if content == '!pv' or content.startswith('!pv '):
+                try:
+                    await ctx.send(
+                        '❌ PokéVanta Showdown commands are not loaded. Check the hosting console for [SHOWDOWN][COMMAND REGISTRATION ERROR] and make sure `showdown_competitive.py` is uploaded beside `bot.py`.',
+                        allowed_mentions=discord.AllowedMentions.none(),
+                    )
+                except discord.HTTPException:
+                    pass
+                return
             if any(content == name or content.startswith(name + ' ') for name in requested):
                 try:
                     await ctx.send(
@@ -11773,6 +11873,8 @@ class Bot(commands.Bot):
                 await ctx.send('📦 Your Pokémon Storage is full. Upgrade it or make room before receiving another Pokémon.')
             return
         name = ctx.command.qualified_name if ctx.command else 'unknown'
+        if name.lower().startswith('pv'):
+            print(f'[SHOWDOWN][COMMAND ERROR] !{name}: {type(original).__name__}: {original}')
         if isinstance(original, commands.MissingRequiredArgument):
             # Use the command's registered signature rather than guessing a usage string.
             signature = getattr(ctx.command, 'signature', '') if ctx.command else ''
@@ -11800,8 +11902,14 @@ class Bot(commands.Bot):
         print(f'\n[PokéVanta command error] command=!{name}{_elapsed} | author_id={getattr(ctx.author, "id", "unknown")} | guild_id={getattr(ctx.guild, "id", "DM")}')
         traceback.print_exception(type(original), original, original.__traceback__)
         try:
-            await ctx.send('❌ This command failed unexpectedly. The full error has been printed in Termux. Please send the traceback to the bot maintainer.',
-                           allowed_mentions=discord.AllowedMentions.none())
+            if name.lower().startswith('pv'):
+                await ctx.send(
+                    '❌ PokéVanta Showdown encountered an error. The hosting console now contains the [SHOWDOWN][COMMAND ERROR] traceback. Please share that traceback to identify the exact failure.',
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            else:
+                await ctx.send('❌ This command failed unexpectedly. The full error has been printed in Termux. Please send the traceback to the bot maintainer.',
+                               allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException as send_error:
             print(f'Could not send command-error notice (missing permissions or API failure): {send_error!r}')
 
