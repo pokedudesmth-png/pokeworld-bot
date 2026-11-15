@@ -3745,17 +3745,10 @@ class Game(commands.Cog):
         elif roll < 0.19:
             bonus_text = '\n\n🌊 **Ripple Encounter!** You spotted shadows moving deeper in the water. Your next cast will be worth the wait!'
         e = discord.Embed(
-            title=f'{rarity_emoji.get(rarity, "🐟")} PokéVanta Fishing Discovery!',
-            description=f'You reeled in **{fish_name}**!\n\n'
-                        f'📍 **Fishing spot:** {water_name}\n'
-                        f'_{water_flavor}_\n\n'
-                        f'{rarity_emoji.get(rarity, "🐟")} **Rarity:** {rarity}\n'
-                        f'🪙 **Basket value:** {sell_value:,} {get_vantacoin_emoji()} VantaCoins\n\n'
-                        'Your catch has been added to your Fish Basket.' + bonus_text,
+            title=f'{rarity_emoji.get(rarity, "🐟")} Caught {fish_name}!',
+            description=f'📍 {water_name}  •  **{rarity}**  •  **{sell_value:,} {get_vantacoin_emoji()} VantaCoins**\n'
+                        f'Added to your Fish Basket.' + bonus_text,
             color=rarity_style.get(rarity, discord.Color.blurple()))
-        e.add_field(name='🧭 Angler Journal', value=f'**Catch:** {fish_name}\n**Habitat:** {water_name}\n**Rarity tier:** {rarity}\n**Sell value:** {sell_value:,} VantaCoins', inline=True)
-        e.add_field(name='🎒 What next?', value='`!fish inventory` — view your basket\n`!fish sell all` — sell catches\n`!fish transfer Magikarp` — move a catch into your normal Pokémon Box', inline=True)
-        e.set_footer(text='PokéVanta Angler • Chance-based catches • 30-second cooldown • Bonus discoveries can appear!')
         await ctx.send(embed=e)
 
     @fish.command(name='inventory', aliases=['bag','inv'])
@@ -6850,20 +6843,38 @@ Click **Choose Move**. Your move options are private, just like trainer challeng
         return True
 
     @commands.command(name='mute', aliases=['to', 'timeout'])
-    async def developer_timeout(self, ctx, member: discord.Member, minutes: int = 10, *, reason: str = 'No reason provided'):
+    async def developer_timeout(self, ctx, member: discord.Member, duration: str = '10m', *, reason: str = 'No reason provided'):
         if not await self.require_permission(ctx, 'moderate_members', 'Moderate Members'):
             return
         if member.bot or member.id in OWNER_IDS:
             return await ctx.send('❌ You cannot timeout a bot or configured developer.')
-        if not 1 <= minutes <= 40320:
-            return await ctx.send('❌ Timeout duration must be between 1 and 40,320 minutes (28 days).')
+
+        # Accept compact and written units: 30s, 10m, 2h, 1d, "30 seconds", etc.
+        match = re.fullmatch(r'\s*(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\s*', duration.lower())
+        if not match:
+            return await ctx.send('❌ Invalid duration. Use seconds, minutes, hours, or days (examples: `30s`, `10m`, `2h`, `1d`).')
+        amount = int(match.group(1))
+        unit = match.group(2)
+        unit_seconds = 1 if unit.startswith(('s', 'sec')) else 60 if unit.startswith(('m', 'min')) else 3600 if unit.startswith(('h', 'hr')) else 86400
+        duration_seconds = amount * unit_seconds
+        if duration_seconds < 1 or duration_seconds > 28 * 86400:
+            return await ctx.send('❌ Timeout duration must be greater than 0 and no longer than 28 days.')
+
         if not await self._moderation_precheck(ctx, member, 'moderate_members', 'Moderate Members', 'timeout'):
             return
         try:
             from datetime import timedelta
-            await member.timeout(discord.utils.utcnow() + timedelta(minutes=minutes),
+            await member.timeout(discord.utils.utcnow() + timedelta(seconds=duration_seconds),
                                  reason=f'{reason[:400]} | Requested by {ctx.author} ({ctx.author.id})')
-            await ctx.send(f'🔇 Timed out {member.mention} for **{minutes} minute(s)**. Reason: {discord.utils.escape_markdown(reason)[:500]}')
+            if duration_seconds % 86400 == 0:
+                shown_duration = f'{duration_seconds // 86400} day(s)'
+            elif duration_seconds % 3600 == 0:
+                shown_duration = f'{duration_seconds // 3600} hour(s)'
+            elif duration_seconds % 60 == 0:
+                shown_duration = f'{duration_seconds // 60} minute(s)'
+            else:
+                shown_duration = f'{duration_seconds} second(s)'
+            await ctx.send(f'🔇 Timed out {member.mention} for **{shown_duration}**. Reason: {discord.utils.escape_markdown(reason)[:500]}')
         except discord.Forbidden as exc:
             await ctx.send(f'❌ Discord denied the timeout (403 Forbidden). Check **Moderate Members**, bot role position, and whether the target has Administrator. Details: `{str(exc)[:250] or "Discord returned Forbidden"}`')
         except discord.HTTPException as exc:
