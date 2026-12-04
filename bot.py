@@ -11671,6 +11671,240 @@ class MMORPG(commands.Cog):
         await ctx.send(embed=discord.Embed(title='🏆 Trainer Guild Rankings',description='\n'.join(f'**{i}. {n}** · Lv.{l} · {xp:,} XP · {members} members' for i,(n,l,xp,members) in enumerate(rows,1)) or 'No guilds yet.',color=discord.Color.gold()))
 
 
+class FootballSageTournament(commands.Cog):
+    """Developer-managed role/group tournament fixtures."""
+    def __init__(self, bot):
+        self.bot = bot
+        with db() as c:
+            c.executescript("""
+            CREATE TABLE IF NOT EXISTS fs_tournament(
+                id INTEGER PRIMARY KEY CHECK(id=1), title TEXT NOT NULL,
+                team_count INTEGER NOT NULL, group_count INTEGER NOT NULL,
+                created_by INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                drawn INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS fs_teams(
+                role_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL,
+                role_name TEXT NOT NULL, stadium_channel_id INTEGER NOT NULL,
+                group_name TEXT
+            );
+            CREATE TABLE IF NOT EXISTS fs_fixtures(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, round_no INTEGER NOT NULL,
+                group_name TEXT NOT NULL, home_role_id INTEGER NOT NULL,
+                away_role_id INTEGER NOT NULL, title TEXT NOT NULL,
+                match_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+                winner_role_id INTEGER, posted_message_id INTEGER,
+                UNIQUE(round_no, group_name, home_role_id, away_role_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_game_channels(
+                guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+                disabled_by INTEGER NOT NULL, disabled_at INTEGER NOT NULL,
+                PRIMARY KEY(guild_id,channel_id)
+            );
+            """)
+            c.execute("DROP TABLE IF EXISTS fs_bets")
+
+    def is_dev(self, ctx):
+        return bool(ctx.author and ctx.author.id in OWNER_IDS)
+
+    async def dev_only(self, ctx):
+        if not self.is_dev(ctx):
+            await ctx.send('🔒 This tournament management command is restricted to configured bot developers.')
+            return False
+        return True
+
+    @commands.group(name='tm', aliases=['tournament'], invoke_without_command=True)
+    async def tournament(self, ctx):
+        if not await self.dev_only(ctx): return
+        await ctx.send('🏆 **Football Sage Tournament (developer commands)**\n`!tm create <title>` · `!tm team @Role #stadium` · `!draw` · `!fixtures <round> <fixture title>` · `!fixpost <round>` · `!fixschedule` · `!fixresult <fixture ID> @Winner` · `!tm table` · `!tm end`.')
+
+    @tournament.command(name='create')
+    async def tournament_create(self, ctx, *, title: str):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in your tournament server.')
+        await ctx.send('How many teams will participate? Reply with a whole number within 60 seconds.')
+        def check(m): return m.author.id == ctx.author.id and m.channel.id == ctx.channel.id
+        try:
+            msg = await self.bot.wait_for('message', timeout=60, check=check)
+            team_count = int(msg.content.strip())
+            if not 2 <= team_count <= 64: raise ValueError
+        except (asyncio.TimeoutError, ValueError):
+            return await ctx.send('❌ Setup cancelled. Enter a number from 2 to 64 next time.')
+        group_count = 1
+        if team_count >= 4:
+            await ctx.send(f'You have **{team_count} teams**. How many groups should they be divided into? Enter 1 for no groups, or a number that divides {team_count} evenly (for equal-sized groups).')
+            try:
+                msg = await self.bot.wait_for('message', timeout=60, check=check)
+                group_count = int(msg.content.strip())
+                if not 1 <= group_count <= min(16, team_count) or team_count % group_count:
+                    raise ValueError
+            except (asyncio.TimeoutError, ValueError):
+                return await ctx.send('❌ Setup cancelled. Group count must divide the team count evenly.')
+        with db() as c:
+            c.execute('DELETE FROM fs_fixtures')
+            c.execute('DELETE FROM fs_teams')
+            c.execute('INSERT OR REPLACE INTO fs_tournament(id,title,team_count,group_count,created_by,created_at,drawn) VALUES(1,?,?,?,?,?,0)',
+                      (title[:100], team_count, group_count, ctx.author.id, int(time.time())))
+        await ctx.send(f'✅ Tournament **{discord.utils.escape_markdown(title[:100])}** created.\nTeams required: **{team_count}** · Groups: **{group_count}**\nRegister each team with `!tournament team @TeamRole #home-stadium-channel`. The role represents the team and its members.')
+
+    @tournament.command(name='team')
+    async def tournament_team(self, ctx, role: discord.Role, channel: discord.TextChannel):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild or role.is_default or role.managed:
+            return await ctx.send('❌ Select a normal, assignable team role in this server.')
+        with db() as c:
+            tour = c.execute('SELECT team_count,drawn FROM fs_tournament WHERE id=1').fetchone()
+            if not tour: return await ctx.send('Create a tournament first with `!tournament create <title>`.')
+            if tour[1]: return await ctx.send('❌ The draw has already happened. Create a new tournament to change registered teams.')
+            c.execute('INSERT OR REPLACE INTO fs_teams(role_id,guild_id,role_name,stadium_channel_id,group_name) VALUES(?,?,?,?,NULL)',
+                      (role.id, ctx.guild.id, role.name[:100], channel.id))
+            count = c.execute('SELECT COUNT(*) FROM fs_teams').fetchone()[0]
+            needed = tour[0]
+        await ctx.send(f'✅ Registered **{role.name}** with home stadium {channel.mention}. Teams registered: **{count}/{needed}**.')
+
+    @tournament.command(name='draw', aliases=['groups'])
+    async def tournament_draw(self, ctx):
+        if not await self.dev_only(ctx): return
+        with db() as c:
+            tour = c.execute('SELECT team_count,group_count,drawn FROM fs_tournament WHERE id=1').fetchone()
+            if not tour: return await ctx.send('Create a tournament first.')
+            expected, groups, drawn = tour
+            teams = c.execute('SELECT role_id,role_name FROM fs_teams ORDER BY role_name COLLATE NOCASE').fetchall()
+            if drawn: return await ctx.send('❌ Groups have already been drawn for this tournament.')
+            if len(teams) != expected:
+                return await ctx.send(f'❌ You registered **{len(teams)}/{expected}** teams. Register exactly {expected} before drawing.')
+            random.shuffle(teams)
+            per_group = expected // groups
+            assignments = []
+            for i, (role_id, role_name) in enumerate(teams):
+                group = f'Group {chr(65 + i // per_group)}' if groups > 1 else 'League'
+                c.execute('UPDATE fs_teams SET group_name=? WHERE role_id=?', (group, role_id))
+                assignments.append((group, role_name))
+            c.execute('UPDATE fs_tournament SET drawn=1 WHERE id=1')
+        lines=[]
+        for group in sorted({x[0] for x in assignments}):
+            names=[name for g,name in assignments if g==group]
+            lines.append(f'**{group}**\n' + '\n'.join(f'• {discord.utils.escape_markdown(n)}' for n in names))
+        await ctx.send('🎲 **OFFICIAL GROUP DRAW**\n' + '\n\n'.join(lines) + '\n\nEvery group has the same number of teams. Use `!tournament fixtures <round> <title>` to publish a round.')
+
+    @tournament.command(name='fixtures', aliases=['makefixtures'])
+    async def tournament_fixtures(self, ctx, round_no: int, *, fixture_title: str):
+        if not await self.dev_only(ctx): return
+        if round_no < 1 or round_no > 64: return await ctx.send('Round must be between 1 and 64.')
+        with db() as c:
+            tour = c.execute('SELECT title,drawn FROM fs_tournament WHERE id=1').fetchone()
+            if not tour or not tour[1]: return await ctx.send('Create the tournament, register all teams, and run `!tournament draw` first.')
+            teams = c.execute('SELECT role_id,role_name,stadium_channel_id,group_name FROM fs_teams ORDER BY group_name,role_name').fetchall()
+            existing = c.execute('SELECT COUNT(*) FROM fs_fixtures WHERE round_no=?', (round_no,)).fetchone()[0]
+            if existing: return await ctx.send(f'❌ Round {round_no} fixtures already exist.')
+            groups={}
+            for row in teams: groups.setdefault(row[3], []).append(row)
+            pairs=[]
+            for group, entries in groups.items():
+                entries=list(entries)
+                # Circle-method round robin: each team plays at most once in a round.
+                if len(entries) % 2: entries.append(None)
+                n=len(entries)
+                total_rounds=n-1
+                if round_no > total_rounds: continue
+                rotation=entries[:]
+                for r in range(1, round_no):
+                    rotation=[rotation[0], rotation[-1], *rotation[1:-1]]
+                for i in range(n//2):
+                    a,b=rotation[i],rotation[n-1-i]
+                    if a is None or b is None: continue
+                    # Alternate home advantage by round and pairing index.
+                    home,away=(a,b) if (round_no+i)%2 else (b,a)
+                    pairs.append((group,home,away))
+            if not pairs:
+                return await ctx.send('No fixtures exist for that round. Check the round number and group sizes.')
+            today=datetime.now(ZoneInfo('Asia/Kolkata')).date().isoformat()
+            # One round is scheduled per day; all fixtures in this round are the day's matches.
+            match_date=(datetime.now(ZoneInfo('Asia/Kolkata')).date() + timedelta(days=round_no-1)).isoformat()
+            for group,home,away in pairs:
+                c.execute('INSERT INTO fs_fixtures(round_no,group_name,home_role_id,away_role_id,title,match_date) VALUES(?,?,?,?,?,?)',
+                          (round_no,group,home[0],away[0],fixture_title[:100],match_date))
+            fixture_rows=c.execute('SELECT id,group_name,home_role_id,away_role_id FROM fs_fixtures WHERE round_no=? ORDER BY group_name,id', (round_no,)).fetchall()
+        sent=0; failed=[]
+        role_map={r[0]:r for r in teams}
+        for fid,group,home_id,away_id in fixture_rows:
+            home=role_map[home_id]; away=role_map[away_id]
+            channel=self.bot.get_channel(home[2])
+            if channel is None:
+                try: channel=await self.bot.fetch_channel(home[2])
+                except (discord.HTTPException, discord.NotFound, discord.Forbidden): channel=None
+            if channel is None:
+                failed.append(str(fid)); continue
+            embed=discord.Embed(title=f'🏆 {fixture_title[:100]}', description=(
+                f'**{tour[0]} · Round {round_no} · {group}**\n\n'
+                f'<@&{home_id}> **VS** <@&{away_id}>\n\n'
+                f'🏟️ Home stadium: <#{home[2]}>\n📅 Match day: **{match_date}**\n🆔 Fixture ID: **{fid}**'), color=discord.Color.gold())
+            try:
+                msg=await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions(roles=True, users=False, everyone=False))
+                with db() as c: c.execute('UPDATE fs_fixtures SET posted_message_id=? WHERE id=?',(msg.id,fid))
+                sent+=1
+            except discord.HTTPException: failed.append(str(fid))
+        await ctx.send(f'✅ Round **{round_no}** generated for **{match_date}**. Posted **{sent}/{len(fixture_rows)}** fixtures to the home stadium channels.' + (f'\n⚠️ Could not post fixture IDs: {", ".join(failed)}' if failed else ''))
+
+    @tournament.command(name='schedule', aliases=['fixschedule'])
+    async def tournament_schedule(self, ctx):
+        if not await self.dev_only(ctx): return
+        with db() as c:
+            rows=c.execute('SELECT id,round_no,group_name,home_role_id,away_role_id,title,match_date,status FROM fs_fixtures ORDER BY round_no,group_name,id').fetchall()
+            names={r[0]:r[1] for r in c.execute('SELECT role_id,role_name FROM fs_teams').fetchall()}
+        if not rows: return await ctx.send('No fixtures have been generated yet.')
+        lines=[f'**#{i} · Round {r} · {g} · {d}**\n{names.get(h, str(h))} vs {names.get(a, str(a))} — {title} · {status}' for i,r,g,h,a,title,d,status in rows[:25]]
+        await ctx.send('📅 **Tournament Fixture Schedule**\n'+'\n\n'.join(lines))
+
+    @tournament.command(name='result', aliases=['fixresult'])
+    async def tournament_result(self, ctx, fixture_id: int, winner: discord.Role):
+        if not await self.dev_only(ctx): return
+        with db() as c:
+            row=c.execute('SELECT home_role_id,away_role_id,status FROM fs_fixtures WHERE id=?',(fixture_id,)).fetchone()
+            if not row: return await ctx.send('Unknown fixture ID.')
+            if winner.id not in row[:2]: return await ctx.send('Winner must be one of the two teams in that fixture.')
+            if row[2]=='completed': return await ctx.send('That fixture result has already been recorded.')
+            c.execute('BEGIN IMMEDIATE')
+            c.execute("UPDATE fs_fixtures SET status='completed',winner_role_id=? WHERE id=?",(winner.id,fixture_id))
+        await ctx.send(f'🏁 Result recorded: **{winner.name}** won fixture **#{fixture_id}**.')
+
+    @tournament.command(name='table', aliases=['standings'])
+    async def tournament_table(self, ctx):
+        if not await self.dev_only(ctx): return
+        with db() as c:
+            teams=c.execute('SELECT role_id,role_name,group_name FROM fs_teams').fetchall()
+            results=c.execute("SELECT home_role_id,away_role_id,winner_role_id FROM fs_fixtures WHERE status='completed'").fetchall()
+        if not teams: return await ctx.send('No teams registered.')
+        stats={r[0]:[r[1],r[2],0,0,0] for r in teams}
+        for home,away,winner in results:
+            if home in stats and away in stats:
+                stats[home][3]+=1; stats[away][3]+=1
+                if winner==home: stats[home][2]+=1
+                elif winner==away: stats[away][2]+=1
+        lines=[]
+        for group in sorted({v[1] for v in stats.values()}):
+            lines.append(f'**{group}**')
+            for role_id,v in sorted(((k,v) for k,v in stats.items() if v[1]==group),key=lambda x:(-x[1][2],x[1][0])):
+                lines.append(f'<@&{role_id}> — {v[2]} wins · {v[3]} played')
+        await ctx.send('🏆 **Tournament Standings**\n'+'\n'.join(lines), allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.command(name='gamechannel')
+    async def gamechannel(self, ctx, action: str, channel: Optional[discord.TextChannel] = None):
+        if not ctx.guild or not (ctx.author.guild_permissions.manage_guild or self.is_dev(ctx)):
+            return await ctx.send('You need **Manage Server** permission to change game-channel restrictions.')
+        action=action.lower()
+        if action not in {'disable','enable','list'}:
+            return await ctx.send('Usage: `!gamechannel disable #channel`, `!gamechannel enable #channel`, or `!gamechannel list`.')
+        if action=='list':
+            with db() as c: rows=c.execute('SELECT channel_id FROM fs_game_channels WHERE guild_id=?',(ctx.guild.id,)).fetchall()
+            return await ctx.send('🔇 Disabled game channels: '+(', '.join(f'<#{r[0]}>' for r in rows) if rows else 'None'))
+        channel=channel or ctx.channel
+        with db() as c:
+            if action=='disable':
+                c.execute('INSERT OR REPLACE INTO fs_game_channels(guild_id,channel_id,disabled_by,disabled_at) VALUES(?,?,?,?)',(ctx.guild.id,channel.id,ctx.author.id,int(time.time())))
+            else: c.execute('DELETE FROM fs_game_channels WHERE guild_id=? AND channel_id=?',(ctx.guild.id,channel.id))
+        await ctx.send(f'🔇 Game commands are now silently blocked in {channel.mention}.' if action=='disable' else f'🔊 Game commands are enabled again in {channel.mention}.')
+
 class Bot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
@@ -11681,6 +11915,15 @@ class Bot(commands.Bot):
 
     async def _check_command_blacklist(self, ctx):
         command = ctx.command
+        if ctx.guild and command and command.cog_name in {'Game', 'MMORPG', 'ShowdownCompetitive'}:
+            with db() as c:
+                blocked = c.execute('SELECT 1 FROM fs_game_channels WHERE guild_id=? AND channel_id=?', (ctx.guild.id, ctx.channel.id)).fetchone()
+            if blocked:
+                try:
+                    await ctx.message.delete()
+                except discord.HTTPException:
+                    pass
+                return False  # Intentionally silent: no command output in restricted channels.
         if not ctx.guild or not command or ctx.author.id in OWNER_IDS:
             return True
         if command.name in {'blacklist', 'whitelist'} or command.cog_name != 'CarlStyleExtensions':
@@ -11698,6 +11941,7 @@ class Bot(commands.Bot):
         await self.add_cog(Game(self));await self.add_cog(CarlStyleExtensions(self));await self.add_cog(EventsMissions(self))
         await self.add_cog(MMORPG(self))
         await self.add_cog(ShowdownCompetitive(self))
+        await self.add_cog(FootballSageTournament(self))
         self.add_view(TicketPanelView(self))
         self.add_view(TicketCloseView(self, 0))
         await load_pokemon_list();await self.tree.sync()
