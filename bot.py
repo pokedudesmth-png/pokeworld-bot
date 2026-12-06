@@ -1,4 +1,4 @@
-import os, random, sqlite3, asyncio, time, re, json, base64, inspect, io, zipfile
+import os, random, sqlite3, asyncio, time, re, json, base64, inspect, io, zipfile, shlex
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -4389,7 +4389,7 @@ class Game(commands.Cog):
             'ccdelete', 'eventimage', 'eventtoken', 'eventitem', 'gamelogs'
         }
         categories = {
-            'start': 'Adventure', 'profile': 'Adventure', 'rpg': 'Exploration & Quests', 'rpgprofile': 'Exploration & Quests', 'trainers': 'Exploration & Quests', 'trainer': 'Exploration & Quests', 'gyms': 'Exploration & Quests', 'gym': 'Exploration & Quests', 'badges': 'Exploration & Quests', 'rival': 'Exploration & Quests', 'regions': 'Exploration & Quests', 'region': 'Exploration & Quests', 'travel': 'Exploration & Quests', 'explore': 'Exploration & Quests', 'hidden': 'Exploration & Quests', 'cave': 'Exploration & Quests', 'typemaster': 'Exploration & Quests', 'typequiz': 'Exploration & Quests', 'explorem': 'Exploration & Quests', 'egg': 'Exploration & Quests', 'eggs': 'Exploration & Quests', 'dungeon': 'Exploration & Quests', 'mega': 'Exploration & Quests', 'quest': 'Exploration & Quests', 'quests': 'Exploration & Quests', 'guild': 'Exploration & Quests', 'fish': 'Fishing & Events', 'events': 'Fishing & Events', 'event': 'Fishing & Events', 'eventhelp': 'Fishing & Events', 'missions': 'Fishing & Events', 'missionclaim': 'Fishing & Events', 'missionboard': 'Fishing & Events', 'mprewards': 'Fishing & Events', 'mpclaim': 'Fishing & Events', 'hunt': 'Adventure', 'hint': 'Adventure', 'catch': 'Adventure', 'cancel': 'Adventure', 'fix': 'Adventure',
+            'start': 'Adventure', 'profile': 'Adventure', 'rpg': 'Exploration & Quests', 'rpgprofile': 'Exploration & Quests', 'trainers': 'Exploration & Quests', 'trainer': 'Exploration & Quests', 'gyms': 'Exploration & Quests', 'gym': 'Exploration & Quests', 'badges': 'Exploration & Quests', 'rival': 'Exploration & Quests', 'regions': 'Exploration & Quests', 'region': 'Exploration & Quests', 'travel': 'Exploration & Quests', 'explore': 'Exploration & Quests', 'hidden': 'Exploration & Quests', 'cave': 'Exploration & Quests', 'typemaster': 'Exploration & Quests', 'typequiz': 'Exploration & Quests', 'explorem': 'Exploration & Quests', 'egg': 'Exploration & Quests', 'eggs': 'Exploration & Quests', 'dungeon': 'Exploration & Quests', 'mega': 'Exploration & Quests', 'quest': 'Exploration & Quests', 'quests': 'Exploration & Quests', 'guild': 'Exploration & Quests', 'tour': 'Tournament', 'register': 'Tournament', 'jointeam': 'Tournament', 'teamapprove': 'Tournament', 'teamreject': 'Tournament', 'leaveteam': 'Tournament', 'teamlist': 'Tournament', 'teamvice': 'Tournament', 'teamkick': 'Tournament', 'teaminfo': 'Tournament', 'teamping': 'Tournament', 'teamchat': 'Tournament', 'teamforceadd': 'Tournament', 'teamforceremove': 'Tournament', 'tfa': 'Tournament', 'tfr': 'Tournament', 'teamcaptain': 'Tournament', 'teamedit': 'Tournament', 'teamdelete': 'Tournament', 'draw': 'Tournament', 'fixtures': 'Tournament', 'fixpost': 'Tournament', 'fixschedule': 'Tournament', 'fixresult': 'Tournament', 'reserve': 'Tournament', 'fish': 'Fishing & Events', 'events': 'Fishing & Events', 'event': 'Fishing & Events', 'eventhelp': 'Fishing & Events', 'missions': 'Fishing & Events', 'missionclaim': 'Fishing & Events', 'missionboard': 'Fishing & Events', 'mprewards': 'Fishing & Events', 'mpclaim': 'Fishing & Events', 'hunt': 'Adventure', 'hint': 'Adventure', 'catch': 'Adventure', 'cancel': 'Adventure', 'fix': 'Adventure',
             'pokedex': 'Box & Pokédex', 'dex': 'Box & Pokédex', 'box': 'Box & Pokédex', 'unclaimed': 'Box & Pokédex', 'info': 'Box & Pokédex', 'moves': 'Box & Pokédex',
             'select': 'Teams & Battles', 'setteam': 'Teams & Battles', 'team': 'Teams & Battles', 'legendarybattle': 'Teams & Battles', 'battle': 'Teams & Battles', 'challenge': 'Teams & Battles',
             'raid': 'Raids & Candies', 'candy': 'Raids & Candies', 'candyquests': 'Raids & Candies',
@@ -4410,10 +4410,57 @@ class Game(commands.Cog):
             'raid': 'Raids & Candies', 'candy': 'Raids & Candies', 'candyquests': 'Raids & Candies', 'candyquest': 'Raids & Candies', 'candytrail': 'Raids & Candies', 'trade': 'Trading', 'shop': 'Coins & Shop', 'market': 'Coins & Shop', 'm': 'Coins & Shop', 'coins': 'Coins & Shop',
             'items': 'Inventory & Items', 'inventory': 'Inventory & Items', 'utility': 'Utilities', 'utilities': 'Utilities', 'fun': 'Utilities',
             'tags': 'Tags & Custom Commands', 'custom': 'Tags & Custom Commands', 'mod': 'Moderation', 'moderation': 'Moderation',
-            'config': 'Server Setup', 'setup': 'Server Setup', 'server': 'Server Setup', 'dev': 'Developer Controls', 'developer': 'Developer Controls',
+            'config': 'Server Setup', 'setup': 'Server Setup', 'server': 'Server Setup', 'tour': 'Tournament', 'tournament': 'Tournament', 'tourney': 'Tournament', 'dev': 'Developer Controls', 'developer': 'Developer Controls',
             'developer setup': 'Developer Setup', 'exploration': 'Exploration & Quests', 'world': 'Exploration & Quests', 'explore': 'Exploration & Quests', 'egg': 'Exploration & Quests', 'eggs': 'Exploration & Quests', 'dungeon': 'Exploration & Quests', 'mega': 'Exploration & Quests', 'quest': 'Exploration & Quests', 'quests': 'Exploration & Quests', 'guild': 'Exploration & Quests', 'giveaway': 'Giveaways', 'giveawaystart': 'Giveaways', 'gstart': 'Giveaways', 'giveawayend': 'Giveaways', 'gend': 'Giveaways', 'giveawayreroll': 'Giveaways', 'greroll': 'Giveaways', 'removewarn': 'Moderation', 'removewarning': 'Moderation', 'delwarn': 'Moderation', 'rwarn': 'Moderation'
         }
         requested = (category or '').strip().lower()
+        if requested == 'tourdev':
+            # Deliberately silent for everyone except configured bot developers.
+            if not ctx.author or ctx.author.id not in OWNER_IDS:
+                return
+            embed=discord.Embed(
+                title='🏆 Tournament Developer Guide',
+                description='Developer operations for the football tournament system. Protected tournament controls are also available to server admins.',
+                colour=discord.Colour.gold()
+            )
+            embed.add_field(name='Tournament setup', value='\n'.join((
+                '`!tour create [title]` — Create a tournament; follow prompts for category, stadium template, existing Captain/Vice-Captain roles, approvers, and optional background.',
+                '`!tour team @TeamRole #stadium` — Register an existing team role and stadium channel.',
+                '`!teamedit "old team name" "new team name" [colour]` — Rename a registered team and optionally change its role colour.',
+                '`!teamdelete team name` — Delete a team only after confirming with the red button.'
+            )), inline=False)
+            embed.add_field(name='Registration and team administration', value='\n'.join((
+                '`!register` — Player registration entry point; configured approvers receive DM requests.',
+                '`!teamforceadd` / `!tfa @member team name` — Force-add a member to a registered team (only if they are not in another team).',
+                '`!teamforceremove` / `!tfr @member team name` — Force-remove a member from a team.',
+                '`!teamcaptain @member team name` — Change a team captain.',
+                '`!teamapprove @member` / `!teamreject @member` — Resolve a pending request manually; normal approvals use DM buttons.',
+                '`!teamlist [page]` / `!teaminfo [team]` — Inspect registered teams and rosters.',
+                '`!teamkick @member` — Remove a member from their team.',
+                '`!teamvice @member` — Appoint a vice-captain.',
+                '`!jointeamlock on/off/status` — Temporarily close or reopen team applications.',
+                '`!leaveteamlock on/off/status` — Temporarily close or reopen voluntary team leaving.'
+            )), inline=False)
+            embed.add_field(name='Draw and fixtures', value='\n'.join((
+                '`!tour draw` or `!draw` — Start the group draw and follow the prompts.',
+                '`!draw stop` — Pause an active draw; `!draw resume` — Continue a paused draw.',
+                '`!fixtures` — Preview fixtures in the current channel.',
+                '`!fixpost <round>` — Publish ordinary fixtures in each home stadium and ping both team roles.',
+                '`!fixschedule` — View the generated match schedule.',
+                '`!fixresult <match number> <winning team role>` — Record a match winner.',
+                '`!tour table` — Generate/view tournament standings.'
+            )), inline=False)
+            embed.add_field(name='Reserves and player-facing commands', value='\n'.join((
+                '`!reserve <match number>` — Reserve a match; each team can reserve at most **2 matches**.',
+                '`!reserve status [team name]` — See reserve usage, remaining allowance, and reserve-round fixtures.',
+                '`!fixpost reserve <round>` — Publish reserve-round fixtures in the original home stadiums, grouped by Group 1 / Group 2.',
+                '`!jointeam <team>` — Request to join a team.',
+                '`!leaveteam` — Leave your current team.',
+                '`!teamchat <message>` / `!teamping` — Team communication commands.',
+                '`!help tour` — View the public tournament help guide.'
+            )), inline=False)
+            embed.set_footer(text='Only IDs in OWNER_IDS / DISCORD_OWNER_IDS can see this developer guide.')
+            return await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
         requested_category = category_aliases.get(requested)
         if requested and not requested_category:
             requested_category = next((v for v in set(categories.values()) if v.lower() == requested), None)
@@ -4423,14 +4470,17 @@ class Game(commands.Cog):
             return await ctx.send('Unknown help category. Use `!help` to see the available categories. Example: `!help box`.')
 
         command_rows = []
+        hidden_help_commands = {'teamapprove', 'teamreject'}  # Approvals are handled by the DM buttons.
         for command in self.bot.walk_commands():
             if command.hidden:
                 continue
             root_name = command.qualified_name.split()[0]
             cat = categories.get(root_name, 'Utilities')
+            is_dev = root_name in developer_only or cat in {'Developer Controls', 'Developer Setup'} or root_name == 'devhelp'
+            if is_dev or root_name in hidden_help_commands or command.qualified_name.lower() == 'tour':
+                continue
             if requested_category and cat != requested_category:
                 continue
-            is_dev = root_name in developer_only
             # Build readable usage from registered parameters; avoid exposing generic <args> placeholders.
             signature = (getattr(command, 'signature', '') or '').strip()
             params = getattr(command, 'clean_params', {}) or {}
@@ -4455,6 +4505,36 @@ class Game(commands.Cog):
             desc = next((line.strip() for line in (command.help or command.description or '').splitlines() if line.strip()), '')
             if not desc:
                 known_descriptions = {
+                    'tour': 'Tournament setup and management.',
+                    'tour create': 'Create a new tournament.',
+                    'tour team': 'Add a team role and stadium channel.',
+                    'tour draw': 'Draw teams into groups.',
+                    'tour table': 'View the tournament standings.',
+                    'tour end': 'End the tournament and save the winner.',
+                    'tour delete': 'Delete a saved tournament history entry.',
+                    'tour history': 'View past tournament results.',
+                    'register': 'Register a team as its captain.',
+                    'jointeam': 'Request to join a team.',
+                    'teamapprove': 'Approve a player’s team request.',
+                    'teamreject': 'Reject a player’s team request.',
+                    'leaveteam': 'Leave your current team.',
+                    'teamlist': 'View all registered teams.',
+                    'teamvice': 'Appoint a team vice-captain.',
+                    'teamkick': 'Remove a member from your team.',
+                    'teaminfo': 'View a team roster and details.',
+                    'teamping': 'Ping your team.',
+                    'teamchat': 'Send a message to your team.',
+                    'teamforceadd': 'Force-add a player to a team (alias: tfa).',
+                    'teamforceremove': 'Force-remove a player from a team (alias: tfr).',
+                    'teamcaptain': 'Change a team captain.',
+                    'teamedit': 'Edit team details.',
+                    'teamdelete': 'Delete a registered team.',
+                    'draw': 'Start or control the group draw.',
+                    'fixtures': 'View tournament fixtures.',
+                    'fixpost': 'Post fixtures for a round.',
+                    'fixschedule': 'View or update fixture scheduling.',
+                    'fixresult': 'Record a match result.',
+                    'reserve': 'Manage reserve players and matches.',
                     'box': 'View your Pokémon collection and manage stored Pokémon.',
                     'pokedex': 'Look up a Pokémon species, stats, types, abilities, and artwork.',
                     'dex': 'Browse the Pokédex by generation or category.',
@@ -4489,8 +4569,8 @@ class Game(commands.Cog):
                     'takeitem': 'Remove a held item from a Pokémon.',
                     'useitem': 'Use an item on a Pokémon.',
                     'usetm': 'Teach a Pokémon a move using a TM.',
-                    'lock': 'Prevent the default server role from sending messages in this channel.',
-                    'unlock': 'Restore the default server role’s normal channel permissions.',
+                    'lock': 'Lock this channel by denying Send Messages to existing role and member overwrites.',
+                    'unlock': 'Restore the saved Send Messages permissions for this channel.',
                     'slowmode': 'Set the channel slowmode delay.',
                     'clear': 'Delete a specified number of recent messages.',
                     'kick': 'Kick a member from this server.',
@@ -4562,21 +4642,19 @@ class Game(commands.Cog):
                 desc = known_descriptions.get(command.qualified_name.lower(), known_descriptions.get(root_name, f'{root_name.replace("_", " ").capitalize()} command. See its usage above for the required arguments.'))
             alias_list = [f'!{a}' for a in getattr(command, 'aliases', []) if a]
             alias_text = f" (aliases: {', '.join(alias_list)})" if alias_list else ''
-            access = ' **[BOT DEVELOPERS ONLY]**' if is_dev else ''
-            command_rows.append((cat, f'`{usage}`{alias_text}{access} — {desc[:130]}'))
+            command_rows.append((cat, f'`{usage}`{alias_text} — {desc[:90]}'))
 
         embed = discord.Embed(color=discord.Color.blurple())
         if not requested:
             embed.title = '📘 PokéVanta Help'
-            embed.description = ('Choose a category below. Run the matching command to see every command in that category, all in one embed.\n'
-                                 'Example: `!help box` · `!help coins`\nMarket shortcut: `!m view recent`, `!m offer <Pokémon ID> <price>`, `!m buy <listing ID>`, `!m claim <listing ID>`.\n\n'
-                                 '**Developer-only commands are marked clearly and can only be used by configured PokéVanta bot developers.**')
+            embed.description = ('Choose a category to view its commands.\n'
+                                 'Example: `!help tour` · `!help box` · `!help coins`')
             all_categories = sorted({cat for cat, _ in command_rows}, key=lambda x: x.lower())
             for cat in all_categories:
                 shortcut = cat.lower().replace('&', '').replace('é', 'e').replace(' ', '-')
                 # Friendly, short category commands are accepted by the alias map above.
                 example = {
-                    'Box & Pokédex': '`!help box`', 'Adventure': '`!help adventure`',
+                    'Box & Pokédex': '`!help box`', 'Tournament': '`!help tour`', 'Adventure': '`!help adventure`',
                     'Teams & Battles': '`!help battle`', 'Raids & Candies': '`!help raid`',
                     'Trading': '`!help trade`', 'Coins & Shop': '`!help shop`',
                     'Inventory & Items': '`!help items`', 'Exploration & Quests': '`!help exploration`', 'Fishing & Events': '`!help event`', 'Utilities': '`!help utilities`',
@@ -4586,21 +4664,30 @@ class Game(commands.Cog):
                 }.get(cat, f'`!help {shortcut}`')
                 embed.add_field(name=cat, value=example, inline=True)
         else:
-            embed.title = f'📘 PokéVanta Help — {requested_category}'
             rows = [line for cat, line in command_rows if cat == requested_category]
+            # Keep the tournament guide short and omit commands whose actions are handled by buttons.
+            if requested_category == 'Tournament':
+                rows = [line for line in rows if not any(token in line for token in ('!teamapprove', '!teamreject'))]
             if not rows:
-                rows = ['No visible commands are registered in this category.']
-            # Keep all category commands in one embed, using multiple fields if needed.
-            chunks, current, current_len = [], [], 0
-            for line in rows:
-                if current and (current_len + len(line) + 1 > 1000):
-                    chunks.append(current); current = []; current_len = 0
-                current.append(line); current_len += len(line) + 1
-            if current:
-                chunks.append(current)
-            for index, chunk in enumerate(chunks[:25], 1):
-                embed.add_field(name=f'Commands' + (f' ({index})' if len(chunks) > 1 else ''), value='\n'.join(chunk), inline=False)
-            embed.description = 'Commands marked **[BOT DEVELOPERS ONLY]** are restricted to configured PokéVanta bot developers. Server setup and moderation commands use the relevant Discord permissions.'
+                rows = ['No commands available in this category.']
+            per_page = 8
+            pages = [rows[i:i + per_page] for i in range(0, len(rows), per_page)]
+            page_embeds = []
+            for index, chunk in enumerate(pages, 1):
+                page_embed = discord.Embed(
+                    title=f'📘 PokéVanta Help — {requested_category}',
+                    description='Short command list. Use the buttons to switch pages.' if len(pages) > 1 else 'Short command list.',
+                    color=discord.Color.blurple()
+                )
+                page_embed.add_field(name=f'Commands ({index})', value='\n'.join(chunk), inline=False)
+                page_embed.set_footer(text=f'Prefix: ! • Page {index}/{len(pages)}')
+                page_embeds.append(page_embed)
+            if len(page_embeds) > 1:
+                view = _FootballTeamListView(ctx.author.id, page_embeds, lambda index: page_embeds[index])
+                await ctx.send(embed=page_embeds[0], view=view)
+            else:
+                await ctx.send(embed=page_embeds[0])
+            return
         embed.set_footer(text='Prefix: ! • Use !help <category> for category commands')
         await ctx.send(embed=embed)
 
@@ -4892,7 +4979,7 @@ class Game(commands.Cog):
         embed.set_footer(text='Only Shiny and Radiant Pokémon are kept here. Extra rare rewards vanish when all 10 slots are occupied.')
         await ctx.send(embed=embed)
 
-    @commands.command(name='info',aliases=['pinfo','stats'],description="Show a Pokémon's current HP, stats and status conditions.")
+    @commands.command(name='info',aliases=['pinfo'],description="Show a Pokémon's current HP, stats and status conditions.")
     async def info(self,ctx,pokemon_id:Optional[int]=None):
         with db() as c:
             if pokemon_id is None:
@@ -6942,13 +7029,53 @@ Click **Choose Move**. Your move options are private, just like trainer challeng
         if not await self.require_permission(ctx, 'manage_channels', 'Manage Channels'): return
         if not isinstance(ctx.channel, discord.TextChannel):
             return await ctx.send('❌ This command works in a server text channel.')
+        channel = ctx.channel
+        reason = f'Locked by {ctx.author} ({ctx.author.id})'
         try:
-            overwrite = ctx.channel.overwrites_for(ctx.guild.default_role)
-            overwrite.send_messages = False
-            await ctx.channel.set_permissions(ctx.guild.default_role, overwrite=overwrite, reason=f'Locked by developer {ctx.author} ({ctx.author.id})')
-            await ctx.send('🔒 Locked the channel.', allowed_mentions=discord.AllowedMentions.none())
+            with db() as c:
+                c.execute('CREATE TABLE IF NOT EXISTS channel_lock_active (guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, locked_at INTEGER NOT NULL, PRIMARY KEY(guild_id,channel_id))')
+                c.execute('CREATE TABLE IF NOT EXISTS channel_lock_overwrites (guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, target_type TEXT NOT NULL, target_id INTEGER NOT NULL, send_messages INTEGER, PRIMARY KEY(guild_id,channel_id,target_type,target_id))')
+                active = c.execute('SELECT 1 FROM channel_lock_active WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id)).fetchone()
+                if active:
+                    return await ctx.send('🔒 This channel is already locked.')
+
+            # Carl-bot-style bulk lock: prepare all required role overwrites,
+            # then apply them together with ONE channel.edit request. Never
+            # scan members or issue individual role/member API requests.
+            def has_lock_bypass(perms):
+                return bool(perms.administrator or perms.manage_channels or perms.manage_messages or perms.manage_roles or perms.manage_guild)
+
+            overwrites = dict(channel.overwrites)
+            changed_targets = []
+
+            # @everyone and every ordinary role (including team/stadium roles)
+            # are locked. Staff roles with moderation/server permissions remain
+            # allowed. This prevents a team-role allow from overriding @everyone.
+            for role in ctx.guild.roles:
+                is_staff_role = (not role.is_default() and has_lock_bypass(role.permissions))
+                desired_send = True if is_staff_role else False
+                role_overwrite = overwrites.get(role, discord.PermissionOverwrite())
+                original = role_overwrite.send_messages
+                if original is not desired_send:
+                    changed_targets.append(('role', role, original))
+                    role_overwrite.send_messages = desired_send
+                    overwrites[role] = role_overwrite
+
+            with db() as c:
+                for target_type, target, original in changed_targets:
+                    c.execute('INSERT OR REPLACE INTO channel_lock_overwrites(guild_id,channel_id,target_type,target_id,send_messages) VALUES(?,?,?,?,?)', (ctx.guild.id, channel.id, target_type, target.id, None if original is None else int(original)))
+                c.execute('INSERT INTO channel_lock_active(guild_id,channel_id,locked_at) VALUES(?,?,?)', (ctx.guild.id, channel.id, int(time.time())))
+
+            try:
+                await channel.edit(overwrites=overwrites, reason=reason)
+            except Exception:
+                with db() as c:
+                    c.execute('DELETE FROM channel_lock_overwrites WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id))
+                    c.execute('DELETE FROM channel_lock_active WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id))
+                raise
+            await ctx.send('Locked the channel')
         except discord.Forbidden:
-            await ctx.send('❌ I need Manage Channels permission to lock this channel.')
+            await ctx.send('❌ I need Manage Channels permission and a role high enough to edit the channel overwrites.')
         except discord.HTTPException as exc:
             await ctx.send(f'❌ Lock failed: `{exc}`')
 
@@ -6957,13 +7084,38 @@ Click **Choose Move**. Your move options are private, just like trainer challeng
         if not await self.require_permission(ctx, 'manage_channels', 'Manage Channels'): return
         if not isinstance(ctx.channel, discord.TextChannel):
             return await ctx.send('❌ This command works in a server text channel.')
+        channel = ctx.channel
         try:
-            overwrite = ctx.channel.overwrites_for(ctx.guild.default_role)
-            overwrite.send_messages = None
-            await ctx.channel.set_permissions(ctx.guild.default_role, overwrite=overwrite, reason=f'Unlocked by developer {ctx.author} ({ctx.author.id})')
+            with db() as c:
+                c.execute('CREATE TABLE IF NOT EXISTS channel_lock_active (guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, locked_at INTEGER NOT NULL, PRIMARY KEY(guild_id,channel_id))')
+                c.execute('CREATE TABLE IF NOT EXISTS channel_lock_overwrites (guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, target_type TEXT NOT NULL, target_id INTEGER NOT NULL, send_messages INTEGER, PRIMARY KEY(guild_id,channel_id,target_type,target_id))')
+                saved = c.execute('SELECT target_type,target_id,send_messages FROM channel_lock_overwrites WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id)).fetchall()
+            if not saved:
+                return await ctx.send('This channel has no saved lock state from `!lock`.')
+
+            # Restore every saved overwrite together in ONE bulk channel.edit.
+            overwrites = dict(channel.overwrites)
+            for target_type, target_id, original in saved:
+                target = ctx.guild.get_role(target_id) if target_type == 'role' else ctx.guild.get_member(target_id)
+                if target is None and target_type == 'member':
+                    try: target = await ctx.guild.fetch_member(target_id)
+                    except discord.HTTPException: continue
+                if target is None:
+                    continue
+                overwrite = overwrites.get(target, discord.PermissionOverwrite())
+                overwrite.send_messages = None if original is None else bool(original)
+                if overwrite.is_empty():
+                    overwrites.pop(target, None)
+                else:
+                    overwrites[target] = overwrite
+
+            await channel.edit(overwrites=overwrites, reason=f'Unlocked by {ctx.author} ({ctx.author.id})')
+            with db() as c:
+                c.execute('DELETE FROM channel_lock_overwrites WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id))
+                c.execute('DELETE FROM channel_lock_active WHERE guild_id=? AND channel_id=?', (ctx.guild.id, channel.id))
             await ctx.send('🔓 Unlocked the channel.')
         except discord.Forbidden:
-            await ctx.send('❌ I need Manage Channels permission to unlock this channel.')
+            await ctx.send('❌ I need Manage Channels permission to restore this channel.')
         except discord.HTTPException as exc:
             await ctx.send(f'❌ Unlock failed: `{exc}`')
 
@@ -7412,33 +7564,7 @@ Click **Choose Move**. Your move options are private, just like trainer challeng
                 json.dump({'emoji': emoji}, f, ensure_ascii=False, indent=2)
         except OSError as exc:
             return await status.edit(content=f'⚠️ Sprite uploaded, but I could not save its mapping: {exc}')
-        await status.edit(content=f'✅ {result}\\nPreview: {emoji} **VantaCoins**\\nExisting Pokémon item sprites were not changed.')
-
-    @commands.command(name='leaderboard',aliases=['lb','top'],description='Show richest trainers.')
-    async def leaderboard(self,ctx,category:str='coins'):
-        category=(category or 'coins').lower().strip()
-        if category in ('coin','money','richest'): category='coins'
-        if category in ('lvl','levels','xp'): category='level'
-        if category not in ('coins','level'):
-            return await ctx.send('❌ Choose a leaderboard: `!lb vantacoin` or `!lb level`.')
-        order='coins DESC, level DESC, user_id ASC' if category=='coins' else 'level DESC, coins DESC, user_id ASC'
-        with db() as c:r=c.execute(f'SELECT user_id,coins,level FROM players ORDER BY {order} LIMIT 10').fetchall()
-        metric='coins' if category=='coins' else 'level'
-        embed=discord.Embed(title=(f'{get_vantacoin_emoji()} VantaCoin Leaderboard' if category=='coins' else '⭐ Level Leaderboard'),description=(f'Top trainers ranked by VantaCoins.' if category=='coins' else 'Top trainers ranked by level.'),color=discord.Color.gold() if category=='coins' else discord.Color.blue())
-        if not r:
-            embed.description='No trainers are ranked yet. Use `!hunt` and `!daily` to get started.'
-        else:
-            medals={1:'🥇',2:'🥈',3:'🥉'}
-            lines=[]
-            for i,(uid,coins,level) in enumerate(r,1):
-                member=ctx.guild.get_member(uid) if ctx.guild else None
-                shown=f'{member.mention} ({discord.utils.escape_markdown(member.display_name)})' if member else f'<@{uid}>'
-                score=f'{get_vantacoin_emoji()} **{coins:,} VantaCoins**' if category=='coins' else f'⭐ **Level {level}**'
-                secondary=f'⭐ Lv. {level}' if category=='coins' else f'{get_vantacoin_emoji()} {coins:,} VantaCoins'
-                lines.append(f'{medals.get(i, f"**{i}.**")} {shown}  ·  {score}  ·  {secondary}')
-            embed.description='\n'.join(lines)
-        embed.set_footer(text=f'Top {len(r)} trainers • Ranked by {category}')
-        await ctx.send(embed=embed)
+        await status.edit(content=f'✅ {result}\nPreview: {emoji} **VantaCoins**\nExisting Pokémon item sprites were not changed.')
 
     @commands.command(name='trade')
     async def trade(self, ctx, target: discord.Member = None):
@@ -7809,6 +7935,7 @@ class CarlStyleExtensions(commands.Cog):
     """Additional Carl-bot-inspired server tools kept separate from the Pokémon game Cog."""
     def __init__(self, bot):
         self.bot = bot
+        self._draw_running = set()
         with db() as c:
             c.executescript("""
             CREATE TABLE IF NOT EXISTS cv_tags(guild_id INTEGER NOT NULL, name TEXT NOT NULL, response TEXT NOT NULL, author_id INTEGER NOT NULL, PRIMARY KEY(guild_id,name));
@@ -8782,7 +8909,7 @@ class CarlStyleExtensions(commands.Cog):
                     current_view.add_item(discord.ui.Button(label=f'First role: {role.name}'[:80], style=discord.ButtonStyle.secondary, disabled=True))
                     current_view.add_item(ChooseSecondRoleButton())
                     await interaction.response.edit_message(
-                        content=f'First role selected: **{discord.utils.escape_markdown(role.name)}**\\nNow press **Choose second role**. The first role cannot be selected again.',
+                        content=f'First role selected: **{discord.utils.escape_markdown(role.name)}**\nNow press **Choose second role**. The first role cannot be selected again.',
                         view=current_view
                     )
                     return
@@ -8793,7 +8920,7 @@ class CarlStyleExtensions(commands.Cog):
                 selection_done.set()
                 current_view.stop()
                 await interaction.response.edit_message(
-                    content=f'✅ Roles selected: **{discord.utils.escape_markdown(current_view.first_role.name)}** vs **{discord.utils.escape_markdown(role.name)}**\\nI will now ask for the match time in chat.',
+                    content=f'✅ Roles selected: **{discord.utils.escape_markdown(current_view.first_role.name)}** vs **{discord.utils.escape_markdown(role.name)}**\nI will now ask for the match time in chat.',
                     view=None
                 )
 
@@ -8808,7 +8935,7 @@ class CarlStyleExtensions(commands.Cog):
                 current_view.clear_items()
                 current_view.add_item(MatchRoleSelect(2))
                 await interaction.response.edit_message(
-                    content=f'First role: {current_view.first_role.mention}\\nChoose a different role for the second team.',
+                    content=f'First role: {current_view.first_role.mention}\nChoose a different role for the second team.',
                     view=current_view
                 )
 
@@ -11671,238 +11798,2491 @@ class MMORPG(commands.Cog):
         await ctx.send(embed=discord.Embed(title='🏆 Trainer Guild Rankings',description='\n'.join(f'**{i}. {n}** · Lv.{l} · {xp:,} XP · {members} members' for i,(n,l,xp,members) in enumerate(rows,1)) or 'No guilds yet.',color=discord.Color.gold()))
 
 
+class _FootballTeamListView(discord.ui.View):
+    def __init__(self, owner_id, pages, embed_builder):
+        super().__init__(timeout=180)
+        self.owner_id=owner_id; self.pages=pages; self.embed_builder=embed_builder; self.index=0
+        self._sync()
+    def _sync(self):
+        self.previous.disabled=self.index<=0
+        self.next.disabled=self.index>=len(self.pages)-1
+    async def interaction_check(self, interaction):
+        return True
+    @discord.ui.button(label='Previous',style=discord.ButtonStyle.secondary,emoji='◀️')
+    async def previous(self, interaction, button):
+        self.index=max(0,self.index-1); self._sync()
+        await interaction.response.edit_message(embed=self.embed_builder(self.index),view=self)
+    @discord.ui.button(label='Next',style=discord.ButtonStyle.secondary,emoji='▶️')
+    async def next(self, interaction, button):
+        self.index=min(len(self.pages)-1,self.index+1); self._sync()
+        await interaction.response.edit_message(embed=self.embed_builder(self.index),view=self)
+
+
+class _FootballDecisionView(discord.ui.View):
+    def __init__(self, cog, kind, guild_id, role_id=None, user_id=None):
+        super().__init__(timeout=None if kind == 'join' else 86400)
+        self.cog=cog; self.kind=kind; self.guild_id=guild_id; self.role_id=role_id; self.user_id=user_id
+
+    async def on_timeout(self):
+        if self.kind == 'join':
+            with db() as c:
+                c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=? AND expires_at<=?',
+                          (self.guild_id,self.role_id,self.user_id,int(time.time())))
+            guild=self.cog.bot.get_guild(self.guild_id)
+            member=guild.get_member(self.user_id) if guild else None
+            if member:
+                try: await member.send('⌛ Your team join application expired because the captain did not approve or decline it within 20 hours. You may apply again now.')
+                except discord.HTTPException: pass
+        for child in self.children:
+            child.disabled=True
+        message=getattr(self,'message',None)
+        if message:
+            try: await message.edit(view=self)
+            except discord.HTTPException: pass
+
+    async def interaction_check(self, interaction):
+        # Join approvals are persistent across restarts, but the database expiry
+        # timestamp is authoritative. Never accept a click at/after 20 hours.
+        if self.kind == 'join':
+            with db() as c:
+                request=c.execute('SELECT expires_at FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',
+                                  (self.guild_id,self.role_id,self.user_id)).fetchone()
+                if request and int(request[0]) <= int(time.time()):
+                    c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',
+                              (self.guild_id,self.role_id,self.user_id))
+                    request=None
+            if not request:
+                for child in self.children:
+                    child.disabled=True
+                try: await interaction.message.edit(view=self)
+                except discord.HTTPException: pass
+                await interaction.response.send_message('⌛ This team application has expired or is no longer pending. Applications expire after 20 hours.', ephemeral=True)
+                return False
+        guild=self.cog.bot.get_guild(self.guild_id)
+        if not guild:
+            await interaction.response.send_message('This server is no longer available to the bot.', ephemeral=True)
+            return False
+        member=guild.get_member(interaction.user.id)
+        if self.kind == 'registration':
+            with db() as c:
+                configured=c.execute('SELECT 1 FROM fs_tour_approvers_v2 WHERE guild_id=? AND user_id=?',(self.guild_id,interaction.user.id)).fetchone()
+            allowed=bool(configured) or interaction.user.id in OWNER_IDS
+        else:
+            with db() as c:
+                row=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(self.guild_id,self.role_id)).fetchone()
+            allowed=bool((row and row[0]==interaction.user.id) or self.cog._member_is_server_admin(member) or interaction.user.id in OWNER_IDS)
+        if not allowed:
+            await interaction.response.send_message('You are not authorised to make this decision.',ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label='Approve',style=discord.ButtonStyle.success,emoji='✅',custom_id='football_team_decision_approve_v2')
+    async def approve(self, interaction, button):
+        await interaction.response.defer(ephemeral=True)
+        if self.kind=='registration':
+            ok, message=await self.cog._approve_registration_request(self.guild_id,self.user_id,interaction.user)
+        else:
+            ok, message=await self.cog._resolve_team_request_ids(self.guild_id,self.role_id,self.user_id,True,interaction.user)
+        if ok:
+            for child in self.children: child.disabled=True
+            try: await interaction.message.edit(view=self)
+            except discord.HTTPException: pass
+        await interaction.followup.send(message,ephemeral=True)
+
+    @discord.ui.button(label='Reject',style=discord.ButtonStyle.danger,emoji='❌',custom_id='football_team_decision_reject_v2')
+    async def reject(self, interaction, button):
+        await interaction.response.defer(ephemeral=True)
+        if self.kind=='registration':
+            ok, message=await self.cog._reject_registration_request(self.guild_id,self.user_id,interaction.user)
+        else:
+            ok, message=await self.cog._resolve_team_request_ids(self.guild_id,self.role_id,self.user_id,False,interaction.user)
+        if ok:
+            for child in self.children: child.disabled=True
+            try: await interaction.message.edit(view=self)
+            except discord.HTTPException: pass
+        await interaction.followup.send(message,ephemeral=True)
+
+
 class FootballSageTournament(commands.Cog):
-    """Developer-managed role/group tournament fixtures."""
+    """Developer-managed football tournament, fixtures, standings and reserves."""
     def __init__(self, bot):
         self.bot = bot
+        # Track active group draws per server to prevent duplicate concurrent runs.
+        self._draw_running = set()
         with db() as c:
             c.executescript("""
-            CREATE TABLE IF NOT EXISTS fs_tournament(
-                id INTEGER PRIMARY KEY CHECK(id=1), title TEXT NOT NULL,
+            CREATE TABLE IF NOT EXISTS fs_tournament_v2(
+                guild_id INTEGER PRIMARY KEY, title TEXT NOT NULL,
                 team_count INTEGER NOT NULL, group_count INTEGER NOT NULL,
                 created_by INTEGER NOT NULL, created_at INTEGER NOT NULL,
-                drawn INTEGER NOT NULL DEFAULT 0
+                drawn INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'active'
             );
-            CREATE TABLE IF NOT EXISTS fs_teams(
+            CREATE TABLE IF NOT EXISTS fs_teams_v2(
                 role_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL,
                 role_name TEXT NOT NULL, stadium_channel_id INTEGER NOT NULL,
                 group_name TEXT
             );
-            CREATE TABLE IF NOT EXISTS fs_fixtures(
-                id INTEGER PRIMARY KEY AUTOINCREMENT, round_no INTEGER NOT NULL,
-                group_name TEXT NOT NULL, home_role_id INTEGER NOT NULL,
-                away_role_id INTEGER NOT NULL, title TEXT NOT NULL,
-                match_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
-                winner_role_id INTEGER, posted_message_id INTEGER,
-                UNIQUE(round_no, group_name, home_role_id, away_role_id)
+            CREATE TABLE IF NOT EXISTS fs_fixtures_v2(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL,
+                round_no INTEGER NOT NULL, group_name TEXT NOT NULL,
+                home_role_id INTEGER NOT NULL, away_role_id INTEGER NOT NULL,
+                title TEXT NOT NULL DEFAULT '', match_date TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'open', winner_role_id INTEGER,
+                posted_message_id INTEGER, stage TEXT NOT NULL DEFAULT 'League',
+                match_no INTEGER, reserve_team_name TEXT, original_round INTEGER,
+                original_match_no INTEGER,
+                UNIQUE(guild_id,round_no,group_name,home_role_id,away_role_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_tour_settings_v2(
+                guild_id INTEGER PRIMARY KEY, reserve_limit INTEGER NOT NULL DEFAULT 0,
+                table_image_path TEXT, channel_template TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS fs_reserve_usage_v2(
+                guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL,
+                used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(guild_id,role_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_draw_state_v2(
+                guild_id INTEGER PRIMARY KEY, payload TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'running', updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS fs_tour_history_v2(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL,
+                title TEXT NOT NULL, winner TEXT NOT NULL,
+                runner_up TEXT NOT NULL, third_place TEXT NOT NULL,
+                ended_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS fs_team_registrations_v2(
+                guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                role_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+                stadium_name TEXT NOT NULL, picture_filename TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY(guild_id,user_id),
+                UNIQUE(guild_id,role_id),
+                UNIQUE(guild_id,channel_id)
             );
             CREATE TABLE IF NOT EXISTS fs_game_channels(
                 guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
                 disabled_by INTEGER NOT NULL, disabled_at INTEGER NOT NULL,
                 PRIMARY KEY(guild_id,channel_id)
             );
+            CREATE TABLE IF NOT EXISTS fs_team_members_v2(
+                guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                joined_at INTEGER NOT NULL, is_vice INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(guild_id,role_id,user_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_team_join_requests_v2(
+                guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                requested_at INTEGER NOT NULL, expires_at INTEGER NOT NULL DEFAULT 0,
+                captain_message_id INTEGER, captain_channel_id INTEGER,
+                PRIMARY KEY(guild_id,role_id,user_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_jointeam_lock_v2(
+                guild_id INTEGER PRIMARY KEY, locked INTEGER NOT NULL DEFAULT 0,
+                changed_by INTEGER, changed_at INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS fs_leaveteam_lock_v2(
+                guild_id INTEGER PRIMARY KEY, locked INTEGER NOT NULL DEFAULT 0,
+                changed_by INTEGER, changed_at INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS fs_team_registration_requests_v2(
+                guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                role_name TEXT NOT NULL, colour_value INTEGER NOT NULL,
+                stadium_name TEXT NOT NULL, channel_template TEXT NOT NULL DEFAULT '',
+                picture_filename TEXT NOT NULL, picture_data BLOB NOT NULL,
+                requested_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+                PRIMARY KEY(guild_id,user_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_tour_approvers_v2(
+                guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                PRIMARY KEY(guild_id,user_id)
+            );
+            CREATE TABLE IF NOT EXISTS fs_tour_category_v2(
+                guild_id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL
+            );
             """)
-            c.execute("DROP TABLE IF EXISTS fs_bets")
+            # Persist the stadium channel prefix as tournament-wide configuration.
+            tour_settings_cols={r[1] for r in c.execute('PRAGMA table_info(fs_tour_settings_v2)').fetchall()}
+            if 'channel_template' not in tour_settings_cols:
+                c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN channel_template TEXT NOT NULL DEFAULT ''")
+            if 'captain_role_id' not in tour_settings_cols:
+                c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN captain_role_id INTEGER")
+            if 'vice_role_id' not in tour_settings_cols:
+                c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN vice_role_id INTEGER")
+            # Keep the template snapshot on each pending request for stable approvals.
+            registration_request_cols={r[1] for r in c.execute('PRAGMA table_info(fs_team_registration_requests_v2)').fetchall()}
+            if 'channel_template' not in registration_request_cols:
+                c.execute("ALTER TABLE fs_team_registration_requests_v2 ADD COLUMN channel_template TEXT NOT NULL DEFAULT ''")
+            # Team join applications expire after 20 hours and a player may
+            # have only one pending application per server.
+            join_request_cols={r[1] for r in c.execute('PRAGMA table_info(fs_team_join_requests_v2)').fetchall()}
+            if 'expires_at' not in join_request_cols:
+                c.execute('ALTER TABLE fs_team_join_requests_v2 ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0')
+            if 'captain_message_id' not in join_request_cols:
+                c.execute('ALTER TABLE fs_team_join_requests_v2 ADD COLUMN captain_message_id INTEGER')
+            if 'captain_channel_id' not in join_request_cols:
+                c.execute('ALTER TABLE fs_team_join_requests_v2 ADD COLUMN captain_channel_id INTEGER')
+            now_ts=int(time.time())
+            c.execute('UPDATE fs_team_join_requests_v2 SET expires_at=requested_at+72000 WHERE expires_at=0')
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE expires_at<=?',(now_ts,))
+            # Repair legacy duplicate pending applications, retaining the oldest.
+            c.execute('''DELETE FROM fs_team_join_requests_v2 AS old
+                WHERE EXISTS (SELECT 1 FROM fs_team_join_requests_v2 AS keep
+                    WHERE keep.guild_id=old.guild_id AND keep.user_id=old.user_id
+                    AND (keep.requested_at<old.requested_at OR
+                         (keep.requested_at=old.requested_at AND keep.role_id<old.role_id)))''')
+            c.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_fs_one_pending_team_request ON fs_team_join_requests_v2(guild_id,user_id)')
+            # Keep common tournament lookups fast as team and fixture counts grow.
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_team_members_guild_user ON fs_team_members_v2(guild_id,user_id)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_team_members_guild_role ON fs_team_members_v2(guild_id,role_id)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_team_members_vice ON fs_team_members_v2(guild_id,role_id,is_vice)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_teams_guild ON fs_teams_v2(guild_id)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_registrations_guild_role ON fs_team_registrations_v2(guild_id,role_id)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_fixtures_guild_round ON fs_fixtures_v2(guild_id,round_no,group_name)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_fs_join_requests_expiry ON fs_team_join_requests_v2(expires_at)')
+            c.execute('''CREATE TABLE IF NOT EXISTS fs_player_stats_v1(
+                guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                goals INTEGER NOT NULL DEFAULT 0, assists INTEGER NOT NULL DEFAULT 0,
+                interceptions INTEGER NOT NULL DEFAULT 0, tackles INTEGER NOT NULL DEFAULT 0,
+                saves INTEGER NOT NULL DEFAULT 0, hattricks INTEGER NOT NULL DEFAULT 0,
+                matches INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(guild_id,user_id)
+            )''')
+            # Keep every registering owner in the member roster as team captain.
+            c.execute('INSERT OR IGNORE INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) SELECT guild_id,role_id,user_id,created_at,0 FROM fs_team_registrations_v2')
+            # A player may belong to only one tournament team per server.
+            # Keep captain memberships first when repairing duplicates from older data.
+            c.execute('''DELETE FROM fs_team_members_v2 AS old
+                WHERE EXISTS (SELECT 1 FROM fs_team_members_v2 AS keep
+                    WHERE keep.guild_id=old.guild_id AND keep.user_id=old.user_id
+                    AND (
+                        (EXISTS (SELECT 1 FROM fs_team_registrations_v2 r WHERE r.guild_id=keep.guild_id AND r.role_id=keep.role_id AND r.user_id=keep.user_id)
+                         AND NOT EXISTS (SELECT 1 FROM fs_team_registrations_v2 r2 WHERE r2.guild_id=old.guild_id AND r2.role_id=old.role_id AND r2.user_id=old.user_id))
+                        OR ((EXISTS (SELECT 1 FROM fs_team_registrations_v2 r WHERE r.guild_id=keep.guild_id AND r.role_id=keep.role_id AND r.user_id=keep.user_id) =
+                             EXISTS (SELECT 1 FROM fs_team_registrations_v2 r2 WHERE r2.guild_id=old.guild_id AND r2.role_id=old.role_id AND r2.user_id=old.user_id))
+                            AND (keep.joined_at < old.joined_at OR (keep.joined_at=old.joined_at AND keep.role_id < old.role_id)))
+                    ))''')
+            c.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_fs_team_one_team_per_user ON fs_team_members_v2(guild_id,user_id)')
+            # One-time migration from the old singleton tournament. Since the old
+            # schema never stored the tournament's guild, use the guild with the
+            # most registered teams as its best available owner. Legacy rows are
+            # retained in place; only that owner is imported into the isolated tables.
+            table_names={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            legacy_owner=None
+            if 'fs_teams' in table_names:
+                team_cols={r[1] for r in c.execute('PRAGMA table_info(fs_teams)').fetchall()}
+            else:
+                team_cols=set()
+            if 'fs_fixtures' in table_names:
+                fixture_cols={r[1] for r in c.execute('PRAGMA table_info(fs_fixtures)').fetchall()}
+                for name,decl in [('stage',"TEXT NOT NULL DEFAULT 'League'"),('match_no','INTEGER'),('reserve_team_name','TEXT'),('original_round','INTEGER'),('original_match_no','INTEGER'),('guild_id','INTEGER NOT NULL DEFAULT 0')]:
+                    if name not in fixture_cols:
+                        c.execute(f'ALTER TABLE fs_fixtures ADD COLUMN {name} {decl}')
+                if 'fs_teams' in table_names and 'guild_id' in team_cols:
+                    c.execute('UPDATE fs_fixtures SET guild_id=COALESCE((SELECT guild_id FROM fs_teams WHERE fs_teams.role_id=fs_fixtures.home_role_id),0) WHERE guild_id=0')
+                rows=c.execute('SELECT id,match_no FROM fs_fixtures ORDER BY id').fetchall()
+                next_no=max([r[1] or 0 for r in rows]+[0])
+                for fid,mno in rows:
+                    if mno is None:
+                        next_no+=1; c.execute('UPDATE fs_fixtures SET match_no=? WHERE id=?',(next_no,fid))
+            # The previous schema had exactly one tournament, so only one guild
+            # can own that legacy tournament. Prefer the guild with most teams;
+            # fixture count breaks ties. This prevents the old shared tournament
+            # from being duplicated into every server on the first new startup.
+            candidates={}
+            if 'fs_teams' in table_names and 'guild_id' in team_cols:
+                for gid,count in c.execute('SELECT guild_id,COUNT(*) FROM fs_teams WHERE guild_id<>0 GROUP BY guild_id'):
+                    candidates[gid]=[count,0]
+            if 'fs_fixtures' in table_names:
+                for gid,count in c.execute('SELECT guild_id,COUNT(*) FROM fs_fixtures WHERE guild_id<>0 GROUP BY guild_id'):
+                    candidates.setdefault(gid,[0,0])[1]=count
+            if candidates:
+                legacy_owner=max(candidates,key=lambda gid:(candidates[gid][0],candidates[gid][1],gid))
+                if 'fs_teams' in table_names and 'guild_id' in team_cols:
+                    c.execute('INSERT OR IGNORE INTO fs_teams_v2(role_id,guild_id,role_name,stadium_channel_id,group_name) SELECT role_id,guild_id,role_name,stadium_channel_id,group_name FROM fs_teams WHERE guild_id=?',(legacy_owner,))
+                if 'fs_fixtures' in table_names:
+                    c.execute("INSERT OR IGNORE INTO fs_fixtures_v2(id,guild_id,round_no,group_name,home_role_id,away_role_id,title,match_date,status,winner_role_id,posted_message_id,stage,match_no,reserve_team_name,original_round,original_match_no) SELECT id,guild_id,round_no,group_name,home_role_id,away_role_id,title,match_date,status,winner_role_id,posted_message_id,stage,match_no,reserve_team_name,original_round,original_match_no FROM fs_fixtures WHERE guild_id=?",(legacy_owner,))
+                if 'fs_tournament' in table_names:
+                    tour_cols={r[1] for r in c.execute('PRAGMA table_info(fs_tournament)').fetchall()}
+                    if 'status' not in tour_cols:
+                        c.execute("ALTER TABLE fs_tournament ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+                    old_tour=c.execute('SELECT title,team_count,group_count,created_by,created_at,drawn,status FROM fs_tournament WHERE id=1').fetchone()
+                    if old_tour:
+                        c.execute('INSERT OR IGNORE INTO fs_tournament_v2(guild_id,title,team_count,group_count,created_by,created_at,drawn,status) VALUES(?,?,?,?,?,?,?,?)',(legacy_owner,*old_tour))
+                if 'fs_tour_settings' in table_names:
+                    old_setting=c.execute('SELECT reserve_limit,table_image_path FROM fs_tour_settings ORDER BY id DESC LIMIT 1').fetchone()
+                    if old_setting:
+                        c.execute('INSERT OR IGNORE INTO fs_tour_settings_v2(guild_id,reserve_limit,table_image_path) VALUES(?,?,?)',(legacy_owner,*old_setting))
+                if 'fs_reserve_usage' in table_names:
+                    usage_cols={r[1] for r in c.execute('PRAGMA table_info(fs_reserve_usage)').fetchall()}
+                    if {'role_id','used'}.issubset(usage_cols):
+                        c.execute('INSERT OR IGNORE INTO fs_reserve_usage_v2(guild_id,role_id,used) SELECT t.guild_id,u.role_id,u.used FROM fs_reserve_usage u JOIN fs_teams_v2 t ON t.role_id=u.role_id WHERE t.guild_id=?',(legacy_owner,))
+
+    @staticmethod
+    def _football_rating(row):
+        # A transparent local estimate until the exact Football Sage rating
+        # formula is supplied. Totals are normalized by matches played.
+        goals, assists, interceptions, tackles, saves, hattricks, matches = row
+        if not matches:
+            return 0.0
+        points = (goals * 0.30 + assists * 0.20 + interceptions * 0.10 +
+                  tackles * 0.08 + saves * 0.08 + hattricks * 0.30)
+        return round(max(1.0, min(5.0, 2.5 + points / matches)), 2)
+
+    @commands.command(name='as', aliases=['addstats'])
+    @commands.guild_only()
+    async def football_add_stats(self, ctx):
+        if not await self.dev_only(ctx):
+            return
+        ref = ctx.message.reference
+        if not ref or not ref.message_id:
+            return await ctx.send('Reply directly to Football Sage’s raw match statistics message with `!as`.')
+        try:
+            source = ref.resolved or await ctx.channel.fetch_message(ref.message_id)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            return await ctx.send('I could not read the replied-to statistics message.')
+        # Each report row must contain a Discord user ID followed by the six
+        # confirmed Football Sage columns, in this exact order.
+        parsed = {}
+        for line in source.content.splitlines():
+            match = re.search(r'(?<!\d)(\d{17,20})\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)(?!\d)', line)
+            if match:
+                uid, *values = map(int, match.groups())
+                parsed[uid] = values
+        if not parsed:
+            return await ctx.send('No valid player rows found. Expected: `Discord ID, Goals, Assists, Interceptions, Tackles, Saves, Hattricks` (one player per line).')
+        with db() as c:
+            for uid, values in parsed.items():
+                c.execute('''INSERT INTO fs_player_stats_v1
+                    (guild_id,user_id,goals,assists,interceptions,tackles,saves,hattricks,matches)
+                    VALUES(?,?,?,?,?,?,?,?,1)
+                    ON CONFLICT(guild_id,user_id) DO UPDATE SET
+                    goals=goals+excluded.goals, assists=assists+excluded.assists,
+                    interceptions=interceptions+excluded.interceptions, tackles=tackles+excluded.tackles,
+                    saves=saves+excluded.saves, hattricks=hattricks+excluded.hattricks,
+                    matches=matches+1''', (ctx.guild.id, uid, *values))
+        await ctx.send(f'✅ Added match statistics for **{len(parsed)}** player(s).')
+
+    @commands.command(name='stats', aliases=['fstats', 'fballstats'])
+    @commands.guild_only()
+    async def football_player_stats(self, ctx, user: Optional[str] = None):
+        # Accept no argument (self), a member mention, or a raw Discord user ID.
+        target_id = ctx.author.id
+        if user:
+            mention_match = re.fullmatch(r'<@!?(\d{17,20})>', user.strip())
+            id_match = re.fullmatch(r'\d{17,20}', user.strip())
+            if mention_match:
+                target_id = int(mention_match.group(1))
+            elif id_match:
+                target_id = int(id_match.group(0))
+            else:
+                return await ctx.send('Usage: `!stats`, `!stats @user`, or `!stats <Discord User ID>`.')
+        member = ctx.guild.get_member(target_id)
+        display_name = member.display_name if member else f'User {target_id}'
+        with db() as c:
+            rows = c.execute('''SELECT user_id,goals,assists,interceptions,tackles,saves,hattricks,matches
+                FROM fs_player_stats_v1 WHERE guild_id=?''', (ctx.guild.id,)).fetchall()
+        if not rows:
+            return await ctx.send('No football statistics have been recorded yet.')
+        ranked = sorted(rows, key=lambda r: (-self._football_rating(r[1:]), -r[1], -r[2], r[0]))
+        rank = next((i for i, row in enumerate(ranked, 1) if row[0] == target_id), None)
+        data = next((r for r in rows if r[0] == target_id), None)
+        if not data:
+            return await ctx.send(f'No football statistics found for **{discord.utils.escape_markdown(display_name)}** (`{target_id}`).')
+        _, goals, assists, interceptions, tackles, saves, hattricks, matches = data
+        rating = self._football_rating(data[1:])
+        embed = discord.Embed(title=f'🌟 {display_name}\'s Player Stats', color=discord.Color.gold())
+        embed.description = (
+            '**Period:** Current Season\n\n**Performance Breakdown**\n'
+            f'⚽ Goals: {goals}\n🎯 Assists: {assists}\n🛑 Interceptions: {interceptions}\n'
+            f'🦵 Tackles: {tackles}\n🧤 Saves: {saves}\n🎩 Hattricks: {hattricks}\n'
+            f'📊 Matches: {matches}\n⭐ Rating: {rating:.2f}/5\n\n'
+            f'**Rank:** #{rank} of {len(ranked)} players'
+        )
+        if member:
+            embed.set_thumbnail(url=member.display_avatar.url)
+        else:
+            embed.add_field(name='Discord User ID', value=f'`{target_id}`', inline=False)
+        embed.set_author(name=f'{ctx.guild.name} • Current Season', icon_url=ctx.guild.icon.url if ctx.guild.icon else discord.Embed.Empty)
+        embed.set_footer(text=f'Player rank #{rank} • {len(ranked)} recorded players')
+        await ctx.send(embed=embed)
+
+    @commands.command(name='rs', aliases=['removestats'])
+    @commands.guild_only()
+    async def football_remove_match_stats(self, ctx):
+        if not await self.dev_only(ctx):
+            return
+        ref = ctx.message.reference
+        if not ref or not ref.message_id:
+            return await ctx.send('Reply directly to the same raw match statistics message with `!rs` to reverse that match.')
+        try:
+            source = ref.resolved or await ctx.channel.fetch_message(ref.message_id)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            return await ctx.send('I could not read the replied-to statistics message.')
+
+        # Parse exactly the same report format as !as: Discord ID, then the
+        # six per-match statistics. !rs subtracts this report, not all-season totals.
+        parsed = {}
+        for line in source.content.splitlines():
+            match = re.search(r'(?<!\d)(\d{17,20})\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)\s*[,|;\s]+\s*(\d+)(?!\d)', line)
+            if match:
+                uid, *values = map(int, match.groups())
+                parsed[uid] = values
+        if not parsed:
+            return await ctx.send('No valid player rows found. Expected: `Discord ID, Goals, Assists, Interceptions, Tackles, Saves, Hattricks` (one player per line).')
+
+        removed, skipped = [], []
+        with db() as c:
+            for uid, values in parsed.items():
+                current = c.execute(
+                    '''SELECT goals,assists,interceptions,tackles,saves,hattricks,matches
+                       FROM fs_player_stats_v1 WHERE guild_id=? AND user_id=?''',
+                    (ctx.guild.id, uid)
+                ).fetchone()
+                # Refuse to create negative totals or reverse a report that has
+                # already been removed (or was never added).
+                if not current or current[6] < 1 or any(current[i] < values[i] for i in range(6)):
+                    skipped.append(uid)
+                    continue
+                c.execute(
+                    '''UPDATE fs_player_stats_v1 SET
+                       goals=goals-?, assists=assists-?, interceptions=interceptions-?,
+                       tackles=tackles-?, saves=saves-?, hattricks=hattricks-?,
+                       matches=matches-1 WHERE guild_id=? AND user_id=?''',
+                    (*values, ctx.guild.id, uid)
+                )
+                c.execute(
+                    '''DELETE FROM fs_player_stats_v1
+                       WHERE guild_id=? AND user_id=? AND goals=0 AND assists=0
+                         AND interceptions=0 AND tackles=0 AND saves=0
+                         AND hattricks=0 AND matches=0''',
+                    (ctx.guild.id, uid)
+                )
+                removed.append(uid)
+
+        lines = []
+        if removed:
+            lines.append(f'✅ Reversed the match stats for **{len(removed)} player(s)**.')
+        if skipped:
+            lines.append(f'⚠️ Skipped **{len(skipped)} player(s)** because their totals do not contain those stats or this match was already reversed.')
+        await ctx.send('\n'.join(lines) or 'No player statistics were changed.')
+
+    @commands.command(name='lb', aliases=['top'], description='Choose a player-stat leaderboard category.')
+    @commands.guild_only()
+    async def football_leaderboard(self, ctx):
+        categories = {
+            'goals': ('⚽', 'Goals', 'goals'),
+            'assists': ('🎯', 'Assists', 'assists'),
+            'interceptions': ('🛑', 'Interceptions', 'interceptions'),
+            'tackles': ('🦵', 'Tackles', 'tackles'),
+            'saves': ('🧤', 'Saves', 'saves'),
+            'hattricks': ('🎩', 'Hattricks', 'hattricks'),
+        }
+
+        class FootballLeaderboardSelect(discord.ui.Select):
+            def __init__(self):
+                options = [
+                    discord.SelectOption(label=label, value=key, emoji=emoji,
+                                         description=f'Rank players by total {label.lower()}')
+                    for key, (emoji, label, _column) in categories.items()
+                ]
+                super().__init__(placeholder='Choose a leaderboard category…',
+                                 min_values=1, max_values=1, options=options)
+
+            async def callback(self, interaction: discord.Interaction):
+                if interaction.user.id != ctx.author.id:
+                    return await interaction.response.send_message(
+                        'Only the person who opened this leaderboard menu can choose a category.',
+                        ephemeral=True
+                    )
+                key = self.values[0]
+                emoji, label, column = categories[key]
+                with db() as c:
+                    rows = c.execute(
+                        f'''SELECT user_id,{column},matches FROM fs_player_stats_v1
+                            WHERE guild_id=? ORDER BY {column} DESC,matches DESC,user_id ASC LIMIT 10''',
+                        (ctx.guild.id,)
+                    ).fetchall()
+                    total_players = c.execute(
+                        'SELECT COUNT(*) FROM fs_player_stats_v1 WHERE guild_id=?',
+                        (ctx.guild.id,)
+                    ).fetchone()[0]
+                embed = discord.Embed(
+                    title=f'{emoji} {label} Leaderboard',
+                    description=f'**Period:** Current Season\n**Total Players:** {total_players:,}',
+                    color=discord.Color.from_rgb(46, 204, 113)
+                )
+                if rows:
+                    # Discord does not render Markdown table syntax, so use a compact
+                    # fixed-width text table that stays aligned on every leaderboard.
+                    table_lines = [
+                        f"{'#':>2}  {'Player':<20}  {label:<14}  {'Matches':>7}",
+                        f"{'-' * 2}  {'-' * 20}  {'-' * 14}  {'-' * 7}"
+                    ]
+                    for rank, (uid, score, matches) in enumerate(rows, 1):
+                        member = ctx.guild.get_member(uid)
+                        raw_name = member.display_name if member else f'User {uid}'
+                        name = discord.utils.escape_markdown(raw_name).replace('\n', ' ')[:20]
+                        table_lines.append(
+                            f'{rank:>2}  {name:<20}  {score:>14,}  {matches:>7,}'
+                        )
+                    embed.add_field(name='Top 10 Players', value='```text\n' + '\n'.join(table_lines) + '\n```', inline=False)
+                else:
+                    embed.add_field(name='No results yet',
+                                    value='No player statistics have been recorded for this season.', inline=False)
+                embed.set_footer(text=f'{ctx.guild.name} • {label} • Top 10')
+                await interaction.response.edit_message(embed=embed, view=self.view)
+
+        class FootballLeaderboardView(discord.ui.View):
+            def __init__(self):
+                super().__init__(timeout=120)
+                self.add_item(FootballLeaderboardSelect())
+
+            async def on_timeout(self):
+                for item in self.children:
+                    item.disabled = True
+
+        view = FootballLeaderboardView()
+        prompt = discord.Embed(
+            title='🏆 Player Leaderboards',
+            description=('Choose which statistic you want to rank players by.\n\n'
+                         '⚽ Goals  •  🎯 Assists  •  🛑 Interceptions\n'
+                         '🦵 Tackles  •  🧤 Saves  •  🎩 Hattricks'),
+            color=discord.Color.from_rgb(46, 204, 113)
+        )
+        prompt.set_footer(text='Current Season • Select a category below')
+        await ctx.send(embed=prompt, view=view)
+
+    def _member_is_server_admin(self, member):
+        if not member:
+            return False
+        if getattr(member.guild_permissions, 'administrator', False):
+            return True
+        admin_names = {'admin', 'administrator', 'server admin', 'server administrator'}
+        return any((getattr(role, 'name', '').strip().lower() in admin_names) for role in getattr(member, 'roles', []))
 
     def is_dev(self, ctx):
-        return bool(ctx.author and ctx.author.id in OWNER_IDS)
+        # Tournament administration is available to bot owners and server admins.
+        return bool(ctx.author and (ctx.author.id in OWNER_IDS or self._member_is_server_admin(ctx.author)))
 
     async def dev_only(self, ctx):
         if not self.is_dev(ctx):
-            await ctx.send('🔒 This tournament management command is restricted to configured bot developers.')
+            await ctx.send('🔒 This tournament command is restricted to server admins (the Admin role or Discord Administrator permission).', allowed_mentions=discord.AllowedMentions.none())
             return False
         return True
 
-    @commands.group(name='tm', aliases=['tournament'], invoke_without_command=True)
+    async def _server_admin_members(self, guild):
+        members = [m for m in getattr(guild, 'members', []) if self._member_is_server_admin(m)]
+        # Bot owners remain eligible reviewers even if they do not hold the server Admin role.
+        for uid in OWNER_IDS:
+            member = guild.get_member(uid)
+            if member and member not in members:
+                members.append(member)
+        return members
+
+    async def ask(self, ctx, prompt, timeout=90):
+        await ctx.send(prompt, allowed_mentions=discord.AllowedMentions.none())
+        def check(m): return m.author.id == ctx.author.id and m.channel.id == ctx.channel.id
+        try: return await self.bot.wait_for('message', timeout=timeout, check=check)
+        except asyncio.TimeoutError: return None
+
+    async def _fetch_tournament_role(self, guild, role_id, roles_cache=None):
+        """Resolve a tournament role from cache, then the API if needed."""
+        if not role_id:
+            return None
+        role = guild.get_role(int(role_id))
+        if role is not None:
+            return role
+        if roles_cache is not None:
+            return roles_cache.get(int(role_id))
+        try:
+            roles = await guild.fetch_roles()
+            return next((r for r in roles if r.id == int(role_id)), None)
+        except discord.HTTPException:
+            return None
+
+    async def _continue_group_draw(self, ctx):
+        """Continue a persisted group draw from its last completed reveal."""
+        guild_id = ctx.guild.id
+        if guild_id in self._draw_running:
+            return await ctx.send('The draw is already running. Use `!draw stop` to pause it.')
+        with db() as c:
+            row = c.execute('SELECT payload,status FROM fs_draw_state_v2 WHERE guild_id=?', (guild_id,)).fetchone()
+        if not row:
+            return await ctx.send('There is no paused or unfinished draw to resume.')
+        if row[1] == 'paused':
+            with db() as c:
+                c.execute("UPDATE fs_draw_state_v2 SET status='running',updated_at=? WHERE guild_id=?", (int(time.time()),guild_id))
+        self._draw_running.add(guild_id)
+        allowed = discord.AllowedMentions(everyone=False, users=True, roles=True, replied_user=False)
+        try:
+            try:
+                roles_cache = {r.id: r for r in await ctx.guild.fetch_roles()}
+            except discord.HTTPException:
+                roles_cache = {r.id: r for r in ctx.guild.roles}
+            with db() as c:
+                configured_roles = c.execute('SELECT captain_role_id,vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(guild_id,)).fetchone()
+            captain_role = await self._fetch_tournament_role(ctx.guild, configured_roles[0], roles_cache) if configured_roles else None
+            vice_role = await self._fetch_tournament_role(ctx.guild, configured_roles[1], roles_cache) if configured_roles else None
+            while True:
+                with db() as c:
+                    row = c.execute('SELECT payload,status FROM fs_draw_state_v2 WHERE guild_id=?', (guild_id,)).fetchone()
+                if not row:
+                    return
+                if row[1] != 'running':
+                    return
+                data = json.loads(row[0])
+                groups = data['groups']
+                gi, ti = int(data['group_index']), int(data['team_index'])
+                pick_no, delay = int(data['pick_no']), int(data['delay'])
+                if gi >= len(groups):
+                    summary='\n'.join(
+                        f"**{group['name']}**\n" + '\n'.join(
+                            f"• {(roles_cache.get(int(rid)) or ctx.guild.get_role(int(rid))).mention if (roles_cache.get(int(rid)) or ctx.guild.get_role(int(rid))) else discord.utils.escape_markdown(name)}"
+                            for rid,name in group['teams']
+                        ) for group in groups
+                    )
+                    await ctx.send('🏁 **FINAL GROUP ALLOCATION**\n'+summary, allowed_mentions=allowed)
+                    with db() as c: c.execute('DELETE FROM fs_draw_state_v2 WHERE guild_id=?',(guild_id,))
+                    return
+                group = groups[gi]
+                picks = group['teams']
+                if ti == 0:
+                    await ctx.send(f"\n🎯 **{group['name'].upper()} — THE DRAW**\n━━━━━━━━━━━━━━━━━━━━", allowed_mentions=discord.AllowedMentions.none())
+                with db() as c:
+                    latest = c.execute('SELECT status FROM fs_draw_state_v2 WHERE guild_id=?',(guild_id,)).fetchone()
+                if not latest or latest[0] != 'running':
+                    return
+                if ti < len(picks):
+                    rid, name = picks[ti]
+                    role = ctx.guild.get_role(int(rid))
+                    with db() as c:
+                        logo_row=c.execute(
+                            'SELECT r.user_id,q.picture_filename,q.picture_data FROM fs_team_registrations_v2 r '
+                            'LEFT JOIN fs_team_registration_requests_v2 q ON q.guild_id=r.guild_id AND q.user_id=r.user_id '
+                            'WHERE r.guild_id=? AND r.role_id=?',
+                            (guild_id,int(rid))
+                        ).fetchone()
+                        vice_row=c.execute(
+                            'SELECT user_id FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND is_vice=1 LIMIT 1',
+                            (guild_id,int(rid))
+                        ).fetchone()
+                    captain_mention=''
+                    vice_mention=''
+                    logo_file=None
+                    if logo_row:
+                        captain=ctx.guild.get_member(int(logo_row[0]))
+                        if captain is None:
+                            try: captain=await ctx.guild.fetch_member(int(logo_row[0]))
+                            except discord.HTTPException: captain=None
+                        if captain:
+                            captain_mention=f'\n👑 **Captain:** {captain.mention}'
+                        if logo_row[2]:
+                            safe_name=os.path.basename(logo_row[1] or 'team-logo.png')
+                            logo_file=discord.File(io.BytesIO(logo_row[2]),filename=safe_name)
+                    if vice_row:
+                        vice_member=ctx.guild.get_member(int(vice_row[0]))
+                        if vice_member is None:
+                            try: vice_member=await ctx.guild.fetch_member(int(vice_row[0]))
+                            except discord.HTTPException: vice_member=None
+                        if vice_member:
+                            vice_mention=f'\n🛡️ **Vice-Captain:** {vice_member.mention}'
+                    if role is None:
+                        content=f"🎟️ **Pick {pick_no}:** **{discord.utils.escape_markdown(name)}** joins **{group['name']}** (team role unavailable).{captain_mention}{vice_mention}"
+                        mentions=discord.AllowedMentions(users=True,roles=False,everyone=False) if (captain_mention or vice_mention) else discord.AllowedMentions.none()
+                        await ctx.send(content,file=logo_file,allowed_mentions=mentions)
+                    else:
+                        content=f"🎟️ **Pick {pick_no}:** {role.mention} has been drawn into **{group['name']}**!{captain_mention}{vice_mention}"
+                        await ctx.send(content,file=logo_file,allowed_mentions=allowed)
+                    data['team_index'] = ti + 1
+                    data['pick_no'] = pick_no + 1
+                    with db() as c:
+                        c.execute("UPDATE fs_draw_state_v2 SET payload=?,updated_at=? WHERE guild_id=? AND status='running'", (json.dumps(data),int(time.time()),guild_id))
+                    if delay:
+                        await asyncio.sleep(delay)
+                else:
+                    await ctx.send(f"✅ **{group['name']}: DRAW COMPLETE** · {len(picks)} teams", allowed_mentions=discord.AllowedMentions.none())
+                    data['group_index'] = gi + 1
+                    data['team_index'] = 0
+                    with db() as c:
+                        c.execute("UPDATE fs_draw_state_v2 SET payload=?,updated_at=? WHERE guild_id=? AND status='running'", (json.dumps(data),int(time.time()),guild_id))
+        except Exception as exc:
+            print(f'[FOOTBALL TOURNAMENT] group draw failed for guild {guild_id}: {exc!r}')
+            with db() as c:
+                c.execute("UPDATE fs_draw_state_v2 SET status='paused',updated_at=? WHERE guild_id=?",(int(time.time()),guild_id))
+            await ctx.send(f'⚠️ The draw hit an error ({type(exc).__name__}) and has been paused safely. Your draw progress is saved. Check the bot console for the full error, then use `!draw resume`.')
+        finally:
+            self._draw_running.discard(guild_id)
+
+    async def _draw_control(self, ctx, action):
+        if not ctx.guild:
+            return await ctx.send('Use this command in the tournament server.')
+        action = (action or '').strip().lower()
+        if action == 'stop':
+            with db() as c:
+                cur = c.execute("UPDATE fs_draw_state_v2 SET status='paused',updated_at=? WHERE guild_id=? AND status='running'", (int(time.time()),ctx.guild.id))
+                exists = c.execute('SELECT status FROM fs_draw_state_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            if cur.rowcount:
+                return await ctx.send('⏸️ **Draw paused.** Resume anytime with `!draw resume`.')
+            if exists and exists[0] == 'paused':
+                return await ctx.send('The draw is already paused. Use `!draw resume` when ready.')
+            return await ctx.send('There is no active draw to stop.')
+        if action == 'resume':
+            with db() as c:
+                row = c.execute('SELECT status FROM fs_draw_state_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+                if row and row[0] == 'paused':
+                    c.execute("UPDATE fs_draw_state_v2 SET status='running',updated_at=? WHERE guild_id=?",(int(time.time()),ctx.guild.id))
+            if not row:
+                return await ctx.send('There is no paused or unfinished draw to resume.')
+            if ctx.guild.id in self._draw_running:
+                return await ctx.send('The draw is already running.')
+            await ctx.send('▶️ **Resuming the draw from the next unrevealed team...**')
+            return await self._continue_group_draw(ctx)
+        return await ctx.send('Use `!draw` to start, `!draw stop` to pause, or `!draw resume` to continue.')
+
+    @commands.group(name='tour', aliases=['tournament','tourney'], invoke_without_command=True)
     async def tournament(self, ctx):
-        if not await self.dev_only(ctx): return
-        await ctx.send('🏆 **Football Sage Tournament (developer commands)**\n`!tm create <title>` · `!tm team @Role #stadium` · `!draw` · `!fixtures <round> <fixture title>` · `!fixpost <round>` · `!fixschedule` · `!fixresult <fixture ID> @Winner` · `!tm table` · `!tm end`.')
+        # Intentionally silent: use !help tour for the paginated command list.
+        return
 
     @tournament.command(name='create')
-    async def tournament_create(self, ctx, *, title: str):
+    async def tournament_create(self, ctx, *, title=None):
         if not await self.dev_only(ctx): return
-        if not ctx.guild: return await ctx.send('Use this command in your tournament server.')
-        await ctx.send('How many teams will participate? Reply with a whole number within 60 seconds.')
-        def check(m): return m.author.id == ctx.author.id and m.channel.id == ctx.channel.id
-        try:
-            msg = await self.bot.wait_for('message', timeout=60, check=check)
-            team_count = int(msg.content.strip())
-            if not 2 <= team_count <= 64: raise ValueError
-        except (asyncio.TimeoutError, ValueError):
-            return await ctx.send('❌ Setup cancelled. Enter a number from 2 to 64 next time.')
-        group_count = 1
-        if team_count >= 4:
-            await ctx.send(f'You have **{team_count} teams**. How many groups should they be divided into? Enter 1 for no groups, or a number that divides {team_count} evenly (for equal-sized groups).')
-            try:
-                msg = await self.bot.wait_for('message', timeout=60, check=check)
-                group_count = int(msg.content.strip())
-                if not 1 <= group_count <= min(16, team_count) or team_count % group_count:
-                    raise ValueError
-            except (asyncio.TimeoutError, ValueError):
-                return await ctx.send('❌ Setup cancelled. Group count must divide the team count evenly.')
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
         with db() as c:
-            c.execute('DELETE FROM fs_fixtures')
-            c.execute('DELETE FROM fs_teams')
-            c.execute('INSERT OR REPLACE INTO fs_tournament(id,title,team_count,group_count,created_by,created_at,drawn) VALUES(1,?,?,?,?,?,0)',
-                      (title[:100], team_count, group_count, ctx.author.id, int(time.time())))
-        await ctx.send(f'✅ Tournament **{discord.utils.escape_markdown(title[:100])}** created.\nTeams required: **{team_count}** · Groups: **{group_count}**\nRegister each team with `!tournament team @TeamRole #home-stadium-channel`. The role represents the team and its members.')
+            active=c.execute("SELECT title FROM fs_tournament_v2 WHERE guild_id=? AND status='active'",(ctx.guild.id,)).fetchone()
+        if active:
+            return await ctx.send(f'An active tournament (**{discord.utils.escape_markdown(active[0])}**) already exists in this server. End it with `!tour end` before creating another.')
+        if not title:
+            m=await self.ask(ctx,'🏆 **Tournament name?**')
+            if not m: return await ctx.send('Setup timed out.')
+            title=m.content.strip()
+        if not title or len(title.strip())>100:
+            return await ctx.send('Tournament name must be between 1 and 100 characters.')
+
+        categories=list(ctx.guild.categories)
+        if not categories:
+            return await ctx.send('This server has no categories. Create a Discord category first, then run `!tour create` again.')
+        category_lines='\n'.join(f'`{i+1}` — **{discord.utils.escape_markdown(cat.name)}** (`{cat.id}`)' for i,cat in enumerate(categories))
+        cat_msg=await self.ask(ctx,'📂 **Choose the category for all team stadium channels.** Reply with its number, exact name, or category ID.\n'+category_lines)
+        if not cat_msg: return await ctx.send('Tournament setup timed out while selecting the stadium category.')
+        raw_cat=cat_msg.content.strip()
+        selected_category=None
+        if raw_cat.isdigit():
+            number=int(raw_cat)
+            if 1<=number<=len(categories): selected_category=categories[number-1]
+            else: selected_category=ctx.guild.get_channel(number)
+        if selected_category is None:
+            selected_category=discord.utils.find(lambda c:c.name.lower()==raw_cat.lower(),categories)
+        if not isinstance(selected_category,discord.CategoryChannel) or selected_category.guild.id!=ctx.guild.id:
+            return await ctx.send('Invalid category selection. Run `!tour create` again and choose one of the listed categories.')
+
+        template_msg=await self.ask(ctx,'🏟️ **What channel-name template/prefix should every team stadium channel use?**\nExample: `⁠⌁・` creates channels like `⁠⌁・-fortaleza-de-castella`. Send only the prefix/template.')
+        if not template_msg: return await ctx.send('Tournament setup timed out while collecting the stadium channel template.')
+        channel_template=template_msg.content.strip()
+        if not 1<=len(channel_template)<=35 or any(ch in channel_template for ch in ('\n','\r','/','\\')):
+            return await ctx.send('Please provide a valid channel prefix/template (1–35 characters, one line, without `/` or `\\`). Run `!tour create` again.')
+
+        ids_msg=await self.ask(ctx,'👥 **Who should receive team registration approval requests in DMs?**\nSend one or more Discord user IDs, separated by spaces or commas. These users will receive the Approve/Reject buttons. Type `cancel` to stop.')
+        if not ids_msg: return await ctx.send('Tournament setup timed out while collecting approver IDs.')
+        if ids_msg.content.strip().lower()=='cancel': return await ctx.send('Tournament setup cancelled.')
+        raw_ids=re.findall(r'<@!?(\d{15,22})>|(?<!\d)(\d{15,22})(?!\d)',ids_msg.content)
+        approver_ids=list(dict.fromkeys(int(a or b) for a,b in raw_ids))
+        if not approver_ids:
+            return await ctx.send('No valid Discord user IDs found. Run `!tour create` again and provide at least one ID.')
+        approvers=[]
+        for uid in approver_ids:
+            member=ctx.guild.get_member(uid)
+            if member is None:
+                try: member=await ctx.guild.fetch_member(uid)
+                except discord.HTTPException: member=None
+            if member and not member.bot: approvers.append(member)
+        if not approvers:
+            return await ctx.send('None of those IDs belong to accessible human members of this server. Run `!tour create` again.')
+
+        bot_member=ctx.guild.me
+        if not bot_member or not bot_member.guild_permissions.manage_roles:
+            return await ctx.send('The bot needs Manage Roles permission to assign the existing captain and vice-captain roles.')
+        async def receive_existing_tour_role(prompt, label, excluded_id=None):
+            answer=await self.ask(ctx, f'{prompt}\nSend the role mention, role ID, or exact existing role name. I will use only the role you send; no role list will be displayed.')
+            if not answer:
+                return None, 'timeout'
+            raw=answer.content.strip()
+            # Prefer Discord's parsed role mentions, then accept a raw ID / mention,
+            # and finally an exact role name for users who type the role's name.
+            selected = answer.role_mentions[0] if getattr(answer, 'role_mentions', None) else None
+            if selected is None:
+                match=re.search(r'<@&(\d{15,22})>', raw)
+                id_match=re.search(r'(?<!\d)(\d{15,22})(?!\d)', raw)
+                role_id=int(match.group(1)) if match else (int(id_match.group(1)) if id_match else (int(raw) if raw.isdigit() else None))
+                selected=ctx.guild.get_role(role_id) if role_id else None
+            if selected is None:
+                name_matches=[r for r in ctx.guild.roles if r.name.casefold()==raw.casefold()]
+                if len(name_matches)==1:
+                    selected=name_matches[0]
+                elif len(name_matches)>1:
+                    return None, 'ambiguous'
+            if selected is None:
+                return None, 'not_found'
+            if selected.id == excluded_id or selected == ctx.guild.default_role or selected.managed:
+                return None, 'invalid'
+            if selected >= bot_member.top_role:
+                return None, 'hierarchy'
+            return selected, None
+
+        captain_role,error=await receive_existing_tour_role('👑 **Send the existing Captain role**\nThis exact role will be automatically assigned to every approved team captain.', 'Captain')
+        if error=='timeout':
+            return await ctx.send('Tournament setup timed out while waiting for the Captain role.')
+        if error=='hierarchy':
+            return await ctx.send('The Captain role is above or equal to the bot’s highest role. Move the bot role above it in Server Settings → Roles, then run `!tour create` again.')
+        if error=='ambiguous':
+            return await ctx.send('More than one role has that exact name. Send the role mention or role ID instead.')
+        if error:
+            return await ctx.send('I could not find that existing Captain role in this server. Send its role mention, exact name, or role ID, then run `!tour create` again.')
+        vice_role,error=await receive_existing_tour_role('🛡️ **Send the existing Vice-Captain role**\nThis exact role will be automatically assigned to each appointed team vice-captain.', 'Vice-Captain', captain_role.id)
+        if error=='timeout':
+            return await ctx.send('Tournament setup timed out while waiting for the Vice-Captain role.')
+        if error=='hierarchy':
+            return await ctx.send('The Vice-Captain role is above or equal to the bot’s highest role. Move the bot role above it in Server Settings → Roles, then run `!tour create` again.')
+        if error=='ambiguous':
+            return await ctx.send('More than one role has that exact name. Send the role mention or role ID instead.')
+        if error:
+            return await ctx.send('I could not find that existing Vice-Captain role in this server, or it is the same role selected for Captain. Send a different role mention, exact name, or role ID.')
+
+        # Open-ended registration: team count is dynamic; only one league group is used.
+        team_count=999999; groups=1; reserve_limit=2
+        with db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            old=c.execute('SELECT title,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            if old and old[1]=='active':
+                return await ctx.send('An active tournament already exists. Run `!tour end` and confirm it before creating another.')
+            c.execute('DELETE FROM fs_reserve_usage_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_fixtures_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_draw_state_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_registrations_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_registration_requests_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_tour_approvers_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_player_stats_v1 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute("INSERT OR REPLACE INTO fs_tournament_v2(guild_id,title,team_count,group_count,created_by,created_at,drawn,status) VALUES(?,?,?,?,?,?,0,'active')",(ctx.guild.id,title.strip()[:100],team_count,groups,ctx.author.id,int(time.time())))
+            c.execute('INSERT INTO fs_tour_settings_v2(guild_id,reserve_limit,channel_template,captain_role_id,vice_role_id) VALUES(?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET reserve_limit=excluded.reserve_limit,channel_template=excluded.channel_template,captain_role_id=excluded.captain_role_id,vice_role_id=excluded.vice_role_id',(ctx.guild.id,reserve_limit,channel_template,captain_role.id,vice_role.id))
+            c.execute('INSERT OR REPLACE INTO fs_tour_category_v2(guild_id,category_id) VALUES(?,?)',(ctx.guild.id,selected_category.id))
+            c.executemany('INSERT INTO fs_tour_approvers_v2(guild_id,user_id) VALUES(?,?)',[(ctx.guild.id,m.id) for m in approvers])
+        await ctx.send(
+            f'✅ **{discord.utils.escape_markdown(title.strip()[:100])}** created!\n'
+            f'📂 Stadium category: **{discord.utils.escape_markdown(selected_category.name)}**\n'
+            f'🏟️ Stadium channel template: `{discord.utils.escape_markdown(channel_template)}`\n'
+            f'👑 Automatic captain role: {captain_role.mention}\n'
+            f'🛡️ Automatic vice-captain role: {vice_role.mention}\n'
+            f'📨 Registration approvals will be sent by DM to: {", ".join(m.mention for m in approvers)}\n'
+            'Players can now run `!register`. Once at least two teams are approved, run `!draw`.',
+            allowed_mentions=discord.AllowedMentions(users=False,roles=False,everyone=False)
+        )
+        image_msg=await self.ask(ctx,'🖼️ Attach a tournament background picture now, or reply `skip`.')
+        if image_msg and image_msg.attachments:
+            att=image_msg.attachments[0]
+            if (att.content_type or '').startswith('image/'):
+                os.makedirs('football_sage_assets',exist_ok=True)
+                ext=os.path.splitext(att.filename)[1][:8] or '.png'
+                image_path=os.path.join('football_sage_assets',f'tournament_bg_{ctx.guild.id}{ext}')
+                await att.save(image_path)
+                with db() as c: c.execute('INSERT INTO fs_tour_settings_v2(guild_id,reserve_limit,table_image_path) VALUES(?,0,?) ON CONFLICT(guild_id) DO UPDATE SET table_image_path=excluded.table_image_path',(ctx.guild.id,image_path))
+            else: await ctx.send('Please attach a valid image file.')
+
+
+    async def _ask_registration_dm(self, user, prompt, timeout=180, want_image=False):
+        await user.send(prompt)
+        def check(message):
+            return message.author.id == user.id and message.guild is None
+        try:
+            message = await self.bot.wait_for('message', timeout=timeout, check=check)
+        except asyncio.TimeoutError:
+            return None
+        if message.content.strip().lower() == 'cancel':
+            return False
+        if want_image:
+            for attachment in message.attachments:
+                if (attachment.content_type or '').lower().startswith('image/'):
+                    if attachment.size > 8 * 1024 * 1024:
+                        await user.send('That image is larger than 8 MB. Please send a smaller image, or type `cancel`.')
+                        return await self._ask_registration_dm(user, prompt, timeout, want_image=True)
+                    return message, attachment, await attachment.read()
+            await user.send('Please attach an image file in your reply. Type `cancel` to stop.')
+            return await self._ask_registration_dm(user, prompt, timeout, want_image=True)
+        return message
+
+    @commands.command(name='register')
+    @commands.guild_only()
+    async def player_register(self, ctx):
+        """Collect team details by DM and send them to server admins for approval."""
+        guild=ctx.guild
+        with db() as c:
+            tour=c.execute('SELECT team_count,drawn,status,title FROM fs_tournament_v2 WHERE guild_id=?',(guild.id,)).fetchone()
+            registered=c.execute('SELECT 1 FROM fs_team_registrations_v2 WHERE guild_id=? AND user_id=?',(guild.id,ctx.author.id)).fetchone()
+            pending=c.execute("SELECT 1 FROM fs_team_registration_requests_v2 WHERE guild_id=? AND user_id=? AND status='pending'",(guild.id,ctx.author.id)).fetchone()
+            membership=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(guild.id,ctx.author.id)).fetchone()
+            template_row=c.execute('SELECT channel_template FROM fs_tour_settings_v2 WHERE guild_id=?',(guild.id,)).fetchone()
+        channel_template=(template_row[0] if template_row else '').strip()
+        if not tour or tour[2]!='active': return await ctx.send('There is no open tournament registration in this server right now.')
+        if not channel_template: return await ctx.send('This tournament has no stadium channel template configured. Ask a Server Admin to recreate it with `!tour create`.')
+        if tour[1]: return await ctx.send('Team registration is closed because the draw has already started.')
+        if membership: return await ctx.send(f'You are already a member of **{discord.utils.escape_markdown(membership[0])}**. Leave that team before using `!register`.')
+        if registered: return await ctx.send('You have already registered a team for this tournament.')
+        if pending: return await ctx.send('Your team registration is already waiting for admin approval. Check your DMs.')
+        try:
+            await ctx.author.send(f'🏆 **{discord.utils.escape_markdown(tour[3])} — Team Registration**\nI will collect your team details privately. Reply `cancel` at any step to stop.')
+        except discord.Forbidden:
+            return await ctx.send('I could not DM you. Please enable direct messages from server members, then run `!register` again.')
+        role_msg=await self._ask_registration_dm(ctx.author,'1️⃣ **What should your team role be called?** (2–90 characters)')
+        if not role_msg or role_msg is False: return await ctx.author.send('Registration cancelled or timed out.')
+        role_name=role_msg.content.strip()
+        if not 2<=len(role_name)<=90 or '@everyone' in role_name.lower() or '@here' in role_name.lower(): return await ctx.author.send('That role name is invalid. Restart with `!register`.')
+        colour_msg=await self._ask_registration_dm(ctx.author,'2️⃣ **Choose your team colour.** Send any CSS colour name or a hex value such as `#3498DB`.')
+        if not colour_msg or colour_msg is False: return await ctx.author.send('Registration cancelled or timed out.')
+        colour_text=colour_msg.content.strip().lower()
+        try:
+            if re.fullmatch(r'#?[0-9a-fA-F]{6}',colour_text): colour_value=int(colour_text.removeprefix('#'),16)
+            else:
+                from PIL import ImageColor
+                rgb=ImageColor.getrgb(colour_text); colour_value=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2]
+        except Exception: return await ctx.author.send('Unrecognised colour. Use a CSS colour name or a hex value such as `#3498DB`.')
+        picture_result=await self._ask_registration_dm(ctx.author,'3️⃣ **Send your team picture/logo as an image attachment.** Maximum 8 MB.',want_image=True)
+        if not picture_result or picture_result is False: return await ctx.author.send('Registration cancelled or timed out.')
+        _,picture_attachment,picture_bytes=picture_result
+        stadium_msg=await self._ask_registration_dm(ctx.author,f'4️⃣ **What is your stadium name?** Example: `Fortaleza de Castella`. The tournament channel template `{discord.utils.escape_markdown(channel_template)}` is already set by the Server Admin, so you do not need to enter it.')
+        if not stadium_msg or stadium_msg is False: return await ctx.author.send('Registration cancelled or timed out.')
+        stadium_name=stadium_msg.content.strip()
+        if not 2<=len(stadium_name)<=80: return await ctx.author.send('Please use a stadium name between 2 and 80 characters.')
+        # Do not create a pending request or notify approvers until every required
+        # field (role name, colour, logo and stadium name) has
+        # been collected and validated successfully.
+        with db() as c:
+            tour=c.execute('SELECT drawn,status FROM fs_tournament_v2 WHERE guild_id=?',(guild.id,)).fetchone()
+            duplicate=c.execute('SELECT 1 FROM fs_teams_v2 WHERE guild_id=? AND lower(role_name)=lower(?)',(guild.id,role_name)).fetchone()
+            already_pending=c.execute("SELECT 1 FROM fs_team_registration_requests_v2 WHERE guild_id=? AND user_id=? AND status='pending'",(guild.id,ctx.author.id)).fetchone()
+            now_member=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(guild.id,ctx.author.id)).fetchone()
+        if not tour or tour[0] or tour[1]!='active':
+            return await ctx.author.send('Registration closed while you were completing the form. No approval request was sent.')
+        if duplicate:
+            return await ctx.author.send('That team name is already taken. No approval request was sent; restart `!register` with another name.')
+        if now_member:
+            return await ctx.author.send(f'You joined **{discord.utils.escape_markdown(now_member[0])}** while completing registration. You cannot register another team.')
+        if already_pending:
+            return await ctx.author.send('You already have a pending team registration. No duplicate approval request was sent.')
+        with db() as c:
+            approver_rows=c.execute('SELECT user_id FROM fs_tour_approvers_v2 WHERE guild_id=? ORDER BY user_id',(guild.id,)).fetchall()
+        admins=[]
+        for (approver_id,) in approver_rows:
+            reviewer=guild.get_member(approver_id)
+            if reviewer is None:
+                try: reviewer=await guild.fetch_member(approver_id)
+                except discord.HTTPException: reviewer=None
+            if reviewer and not reviewer.bot: admins.append(reviewer)
+        if not admins:
+            return await ctx.author.send('No valid approval recipients are configured. No approval request was sent. Ask a server Admin to run `!tour create` and enter approver user IDs.')
+        # Persist the complete application only now, immediately before sending
+        # the complete details + logo to the configured approvers by DM.
+        with db() as c:
+            c.execute('INSERT OR REPLACE INTO fs_team_registration_requests_v2(guild_id,user_id,role_name,colour_value,stadium_name,channel_template,picture_filename,picture_data,requested_at,status) VALUES(?,?,?,?,?,?,?,?,?,\'pending\')',(guild.id,ctx.author.id,role_name,colour_value,stadium_name,channel_template,picture_attachment.filename[:150],picture_bytes,int(time.time())))
+        embed=discord.Embed(title='📝 Team Registration — Approval Required',description=f'**Applicant:** {ctx.author} (`{ctx.author.id}`)\n**Team / Role name:** {discord.utils.escape_markdown(role_name)}\n**Requested role colour:** `{colour_text}` (`#{colour_value:06X}`)\n**Channel template:** `{discord.utils.escape_markdown(channel_template)}`\n**Stadium name:** {discord.utils.escape_markdown(stadium_name)}\n**Final channel:** `{discord.utils.escape_markdown(channel_template)}-{re.sub(r'[^a-z0-9]+','-',stadium_name.lower()).strip('-')}`\n**Logo:** attached below\n\nReview the complete application and logo, then choose **Approve** or **Reject**.',color=discord.Colour(colour_value))
+        embed.set_image(url='attachment://'+(os.path.basename(picture_attachment.filename) or 'team-logo.png'))
+        sent=0
+        for admin in admins:
+            try:
+                view=_FootballDecisionView(self,'registration',guild.id,user_id=ctx.author.id)
+                await admin.send(embed=embed,file=discord.File(io.BytesIO(picture_bytes),filename=os.path.basename(picture_attachment.filename) or 'team-logo.png'),view=view)
+                sent+=1
+            except discord.HTTPException: pass
+        if not sent:
+            with db() as c: c.execute('DELETE FROM fs_team_registration_requests_v2 WHERE guild_id=? AND user_id=?',(guild.id,ctx.author.id))
+            with db() as c: c.execute("UPDATE fs_team_registration_requests_v2 SET status='delivery_failed' WHERE guild_id=? AND user_id=? AND status='pending'",(guild.id,ctx.author.id))
+            return await ctx.author.send('Could not DM any configured approver. No approval was delivered; ask them to enable DMs and then restart `!register`.')
+        await ctx.author.send('📨 **All four registration details are complete.** Your full application, including the team logo, has now been sent to the configured approver(s) by DM. The stadium channel template was set by the Server Admin in `!tour create`. Nothing will be created until one of them approves it.')
+        await ctx.send(f'📨 {ctx.author.mention} submitted a team registration request. Waiting for server Admin approval.')
+
+    async def _approve_registration_request(self,guild_id,user_id,approver):
+        guild=self.bot.get_guild(guild_id)
+        if not guild: return False,'Server not found.'
+        with db() as c:
+            row=c.execute("SELECT role_name,colour_value,stadium_name,channel_template,picture_filename,picture_data FROM fs_team_registration_requests_v2 WHERE guild_id=? AND user_id=? AND status='pending'",(guild_id,user_id)).fetchone()
+            tour=c.execute('SELECT drawn,status FROM fs_tournament_v2 WHERE guild_id=?',(guild_id,)).fetchone()
+            duplicate=c.execute('SELECT 1 FROM fs_teams_v2 WHERE guild_id=? AND lower(role_name)=lower(?)',(guild_id,row[0])).fetchone() if row else None
+        if not row: return False,'This registration request is no longer pending.'
+        if not tour or tour[0] or tour[1]!='active': return False,'Tournament registration is closed.'
+        if duplicate: return False,'A team with that name already exists. Ask the applicant to register with another name.'
+        role_name,colour_value,stadium_name,channel_template,filename,picture_bytes=row
+        member=guild.get_member(user_id)
+        if not member: 
+            try: member=await guild.fetch_member(user_id)
+            except discord.HTTPException: return False,'The applicant is no longer a member of this server.'
+        with db() as c:
+            existing_team=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(guild_id,user_id)).fetchone()
+        if existing_team:
+            return False,f'This applicant is already in **{discord.utils.escape_markdown(existing_team[0])}** and cannot register another team.'
+        if not guild.me.guild_permissions.manage_roles or not guild.me.guild_permissions.manage_channels: return False,'Bot needs Manage Roles and Manage Channels.'
+        with db() as c:
+            captain_role_row=c.execute('SELECT captain_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(guild_id,)).fetchone()
+        captain_role=await self._fetch_tournament_role(guild,captain_role_row[0]) if captain_role_row and captain_role_row[0] else None
+        if not captain_role:
+            return False,'The configured captain role is missing. Ask the tournament creator to recreate the tournament setup.'
+        slug=re.sub(r'[^a-z0-9]+','-',stadium_name.lower()).strip('-')[:75].strip('-') or 'stadium'
+        channel_name=f'{channel_template}-{slug}'[:100]
+        if discord.utils.get(guild.text_channels,name=channel_name): return False,'A stadium channel with that name already exists.'
+        team_role=None; stadium_channel=None; icon_warning=''
+        try:
+            role_create_kwargs={'name':role_name,'colour':discord.Colour(colour_value),'mentionable':False,
+                                'reason':f'Team registration approved by {approver}'}
+            # Discord Enhanced Role Styles expose ENHANCED_ROLE_COLORS on eligible
+            # servers. discord.py 2.6+ supports secondary_colour for gradients.
+            if 'ENHANCED_ROLE_COLORS' in getattr(guild,'features',()) and 'secondary_colour' in inspect.signature(guild.create_role).parameters:
+                import colorsys
+                red=(colour_value>>16)&255; green=(colour_value>>8)&255; blue=colour_value&255
+                hue,saturation,value=colorsys.rgb_to_hsv(red/255,green/255,blue/255)
+                # Keep the applicant's selected colour as the primary and derive
+                # a coordinated second hue so every eligible team role is gradient.
+                r2,g2,b2=colorsys.hsv_to_rgb((hue+0.075)%1.0,min(1.0,saturation*0.92),min(1.0,value*1.08))
+                secondary_value=(round(r2*255)<<16)|(round(g2*255)<<8)|round(b2*255)
+                role_create_kwargs['secondary_colour']=discord.Colour(secondary_value)
+            team_role=await guild.create_role(**role_create_kwargs)
+            try: await team_role.edit(display_icon=picture_bytes,reason='Set team role icon from approved team logo')
+            except (discord.Forbidden,discord.HTTPException,TypeError) as exc:
+                icon_warning=' Role icon could not be set; this may require server role-icon support.'
+                print(f'[FOOTBALL REGISTER] role icon failed: {exc!r}')
+            overwrites={guild.default_role:discord.PermissionOverwrite(view_channel=True,read_message_history=True,send_messages=True),team_role:discord.PermissionOverwrite(view_channel=True,read_message_history=True,send_messages=True,attach_files=True,embed_links=True)}
+            with db() as c:
+                category_row=c.execute('SELECT category_id FROM fs_tour_category_v2 WHERE guild_id=?',(guild_id,)).fetchone()
+            category=guild.get_channel(category_row[0]) if category_row else None
+            if not isinstance(category,discord.CategoryChannel):
+                raise RuntimeError('The configured stadium category no longer exists. Recreate the tournament and select a valid category.')
+            stadium_channel=await guild.create_text_channel(name=channel_name,category=category,overwrites=overwrites,topic=f'{role_name} official tournament stadium',reason=f'Team stadium approved for {role_name}')
+            await member.add_roles(team_role,captain_role,reason='Approved team captain registration; assign team and configured captain roles')
+            with db() as c:
+                c.execute('INSERT INTO fs_teams_v2(role_id,guild_id,role_name,stadium_channel_id,group_name) VALUES(?,?,?,?,NULL)',(team_role.id,guild_id,role_name,stadium_channel.id))
+                c.execute('INSERT INTO fs_team_registrations_v2(guild_id,user_id,role_id,channel_id,stadium_name,picture_filename,created_at) VALUES(?,?,?,?,?,?,?)',(guild_id,user_id,team_role.id,stadium_channel.id,stadium_name,filename,int(time.time())))
+                c.execute('INSERT OR IGNORE INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) VALUES(?,?,?,?,0)',(guild_id,team_role.id,user_id,int(time.time())))
+                c.execute("UPDATE fs_team_registration_requests_v2 SET status='approved' WHERE guild_id=? AND user_id=?",(guild_id,user_id))
+            await stadium_channel.send(f'🏟️ **NEW TEAM REGISTERED**\n{team_role.mention}\n**Stadium:** {discord.utils.escape_markdown(stadium_name)}\n**Captain:** {member.mention}',file=discord.File(io.BytesIO(picture_bytes),filename=os.path.basename(filename) or 'team-logo.png'),allowed_mentions=discord.AllowedMentions(roles=True,users=True,everyone=False))
+            try: await member.send(f'✅ Your team **{discord.utils.escape_markdown(role_name)}** has been approved and registered!\nRole: {team_role.mention}\nStadium: {stadium_channel.mention}{icon_warning}',allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False))
+            except discord.HTTPException: pass
+            return True,f'Approved and created **{role_name}** for {member.mention}.'
+        except Exception as exc:
+            print(f'[FOOTBALL REGISTER] approval failed: {exc!r}')
+            if stadium_channel:
+                try: await stadium_channel.delete(reason='Rollback failed team approval')
+                except discord.HTTPException: pass
+            if team_role:
+                try: await team_role.delete(reason='Rollback failed team approval')
+                except discord.HTTPException: pass
+            return False,'Could not create the team. Check bot permissions and role hierarchy.'
+
+    async def _reject_registration_request(self,guild_id,user_id,approver):
+        with db() as c:
+            row=c.execute("SELECT role_name FROM fs_team_registration_requests_v2 WHERE guild_id=? AND user_id=? AND status='pending'",(guild_id,user_id)).fetchone()
+            if row: c.execute("UPDATE fs_team_registration_requests_v2 SET status='rejected' WHERE guild_id=? AND user_id=?",(guild_id,user_id))
+        if not row: return False,'This registration request is no longer pending.'
+        guild=self.bot.get_guild(guild_id); member=guild.get_member(user_id) if guild else None
+        if member:
+            try: await member.send(f'❌ Your team registration request for **{row[0]}** was rejected by a server Admin.')
+            except discord.HTTPException: pass
+        return True,f'Rejected team registration for **{row[0]}**.'
+
+    def _team_row(self, guild_id, team_name):
+        with db() as c:
+            return c.execute('''SELECT t.role_id,t.role_name,t.stadium_channel_id,r.user_id
+                FROM fs_teams_v2 t LEFT JOIN fs_team_registrations_v2 r
+                ON r.guild_id=t.guild_id AND r.role_id=t.role_id
+                WHERE t.guild_id=? AND lower(t.role_name)=lower(?)''', (guild_id, team_name)).fetchone()
+
+    async def _team_captain_dm(self, guild, role_id):
+        with db() as c:
+            row=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(guild.id,role_id)).fetchone()
+        return guild.get_member(row[0]) if row else None
+
+    @commands.command(name='jointeamlock', aliases=['lockjointeam'])
+    @commands.guild_only()
+    async def jointeam_lock(self, ctx, state: str='status'):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return
+        state=state.strip().lower()
+        if state not in ('on','off','lock','unlock','status'):
+            return await ctx.send('Usage: `!jointeamlock on`, `!jointeamlock off`, or `!jointeamlock status`.')
+        with db() as c:
+            current=c.execute('SELECT locked FROM fs_jointeam_lock_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            locked=bool(current[0]) if current else False
+            if state in ('on','lock'):
+                c.execute('INSERT INTO fs_jointeam_lock_v2(guild_id,locked,changed_by,changed_at) VALUES(?,1,?,?) ON CONFLICT(guild_id) DO UPDATE SET locked=1,changed_by=excluded.changed_by,changed_at=excluded.changed_at',(ctx.guild.id,ctx.author.id,int(time.time())))
+                locked=True
+            elif state in ('off','unlock'):
+                c.execute('INSERT INTO fs_jointeam_lock_v2(guild_id,locked,changed_by,changed_at) VALUES(?,0,?,?) ON CONFLICT(guild_id) DO UPDATE SET locked=0,changed_by=excluded.changed_by,changed_at=excluded.changed_at',(ctx.guild.id,ctx.author.id,int(time.time())))
+                locked=False
+        if state=='status':
+            return await ctx.send('🔒 `!jointeam` is currently **LOCKED**.' if locked else '🔓 `!jointeam` is currently **OPEN**.')
+        return await ctx.send('🔒 `!jointeam` is now **LOCKED**. New team applications are disabled.' if locked else '🔓 `!jointeam` is now **OPEN**. Players can submit team applications again.')
+
+    @commands.command(name='leaveteamlock', aliases=['lockleaveteam'])
+    @commands.guild_only()
+    async def leaveteam_lock(self, ctx, state: str='status'):
+        if not await self.dev_only(ctx): return
+        state=state.strip().lower()
+        if state not in ('on','off','lock','unlock','status'):
+            return await ctx.send('Usage: `!leaveteamlock on`, `!leaveteamlock off`, or `!leaveteamlock status`.')
+        with db() as c:
+            current=c.execute('SELECT locked FROM fs_leaveteam_lock_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            locked=bool(current[0]) if current else False
+            if state in ('on','lock'):
+                c.execute('INSERT INTO fs_leaveteam_lock_v2(guild_id,locked,changed_by,changed_at) VALUES(?,1,?,?) ON CONFLICT(guild_id) DO UPDATE SET locked=1,changed_by=excluded.changed_by,changed_at=excluded.changed_at',(ctx.guild.id,ctx.author.id,int(time.time())))
+                locked=True
+            elif state in ('off','unlock'):
+                c.execute('INSERT INTO fs_leaveteam_lock_v2(guild_id,locked,changed_by,changed_at) VALUES(?,0,?,?) ON CONFLICT(guild_id) DO UPDATE SET locked=0,changed_by=excluded.changed_by,changed_at=excluded.changed_at',(ctx.guild.id,ctx.author.id,int(time.time())))
+                locked=False
+        if state=='status':
+            return await ctx.send('🔒 `!leaveteam` is currently **LOCKED**.' if locked else '🔓 `!leaveteam` is currently **OPEN**.')
+        await ctx.send('🔒 `!leaveteam` is now **LOCKED**. Players cannot leave their teams.' if locked else '🔓 `!leaveteam` is now **OPEN**. Players can leave their teams again.')
+
+    @commands.command(name='jointeam')
+    @commands.guild_only()
+    async def join_team(self, ctx, *, team_name: str):
+        with db() as c:
+            lock_row=c.execute('SELECT locked FROM fs_jointeam_lock_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        if lock_row and lock_row[0]:
+            return await ctx.send('🔒 Team applications are currently closed. Please wait until an Admin reopens `!jointeam`.')
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('❌ Team not found. Use `!teamlist` to see registered teams.')
+        role_id,role_name,channel_id,captain_id=row
+        if ctx.author.id==captain_id: return await ctx.send('You are already the captain of this team.')
+        now_ts=int(time.time())
+        with db() as c:
+            # Expire any stale request first; a still-pending request blocks all
+            # further applications, even if the player chooses another team.
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND user_id=? AND expires_at<=?',(ctx.guild.id,ctx.author.id,now_ts))
+            membership=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,ctx.author.id)).fetchone()
+            if membership:
+                return await ctx.send(f'You are already in **{discord.utils.escape_markdown(membership[0])}**. You must leave that team before joining another.')
+            pending=c.execute('SELECT t.role_name,q.expires_at FROM fs_team_join_requests_v2 q JOIN fs_teams_v2 t ON t.guild_id=q.guild_id AND t.role_id=q.role_id WHERE q.guild_id=? AND q.user_id=? LIMIT 1',(ctx.guild.id,ctx.author.id)).fetchone()
+            if pending:
+                remaining=max(0,pending[1]-now_ts)
+                hours,rem=divmod(remaining,3600)
+                minutes=(rem+59)//60
+                return await ctx.send(f'⌛ You already have a pending application for **{discord.utils.escape_markdown(pending[0])}**. Wait for the captain to approve or decline it, or for it to expire in about **{hours}h {minutes}m**.')
+            try:
+                c.execute('INSERT INTO fs_team_join_requests_v2(guild_id,role_id,user_id,requested_at,expires_at) VALUES(?,?,?,?,?)',(ctx.guild.id,role_id,ctx.author.id,now_ts,now_ts+72000))
+            except sqlite3.IntegrityError:
+                return await ctx.send('⌛ You already have a pending team application. Wait for a decision or its 20-hour expiry.')
+        captain=ctx.guild.get_member(captain_id) if captain_id else None
+        if not captain:
+            with db() as c: c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,ctx.author.id))
+            return await ctx.send('The team captain is unavailable. Please contact a server Admin.')
+        embed=discord.Embed(title='📨 Team Join Application',description=f'**Player:** {ctx.author} (`{ctx.author.id}`)\n**Team:** {discord.utils.escape_markdown(role_name)}\n\nChoose whether to approve or reject this application.',color=discord.Color.blurple())
+        view=_FootballDecisionView(self,'join',ctx.guild.id,role_id=role_id,user_id=ctx.author.id)
+        try: view.message=await captain.send(embed=embed,view=view)
+        except discord.HTTPException:
+            with db() as c: c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,ctx.author.id))
+            return await ctx.send('I could not DM the captain. Ask them to enable DMs, then try again.')
+        with db() as c:
+            c.execute('UPDATE fs_team_join_requests_v2 SET captain_message_id=?,captain_channel_id=? WHERE guild_id=? AND role_id=? AND user_id=?',
+                      (view.message.id,view.message.channel.id,ctx.guild.id,role_id,ctx.author.id))
+        await ctx.send(f'✅ Your application to **{discord.utils.escape_markdown(role_name)}** was sent to the captain by DM.')
+
+    async def restore_pending_join_views(self):
+        # Re-register active join buttons after a restart (persistent views).
+        now_ts=int(time.time())
+        with db() as c:
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE expires_at<=?',(now_ts,))
+            rows=c.execute('SELECT guild_id,role_id,user_id,captain_message_id FROM fs_team_join_requests_v2 WHERE expires_at>? AND captain_message_id IS NOT NULL',
+                           (now_ts,)).fetchall()
+        restored=0
+        for guild_id,role_id,user_id,message_id in rows:
+            try:
+                self.bot.add_view(_FootballDecisionView(self,'join',guild_id,role_id=role_id,user_id=user_id),message_id=message_id)
+                restored+=1
+            except Exception as exc:
+                print(f'[TOURNAMENT][JOIN VIEW RESTORE] guild={guild_id} role={role_id} user={user_id}: {type(exc).__name__}: {exc}')
+        print(f'[TOURNAMENT] Restored {restored} active team-join approval view(s).')
+
+    async def _resolve_team_request_ids(self,guild_id,role_id,user_id,approve,actor):
+        guild=self.bot.get_guild(guild_id)
+        if not guild: return False,'Server not found.'
+        with db() as c:
+            req=c.execute('SELECT t.role_name,q.expires_at FROM fs_team_join_requests_v2 q JOIN fs_teams_v2 t ON t.guild_id=q.guild_id AND t.role_id=q.role_id WHERE q.guild_id=? AND q.role_id=? AND q.user_id=?',(guild_id,role_id,user_id)).fetchone()
+            captain=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(guild_id,role_id)).fetchone()
+        if not req: return False,'This application is no longer pending.'
+        if req[1] <= int(time.time()):
+            with db() as c: c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(guild_id,role_id,user_id))
+            member=guild.get_member(user_id)
+            if member:
+                try: await member.send('⌛ Your team join application expired after 20 hours without a decision. You may apply again now.')
+                except discord.HTTPException: pass
+            return False,'This application expired after 20 hours. The player may apply again.'
+        actor_member=guild.get_member(actor.id)
+        if not ((captain and captain[0]==actor.id) or self._member_is_server_admin(actor_member) or actor.id in OWNER_IDS): return False,'Only the team captain or a server Admin can decide this application.'
+        role=guild.get_role(role_id); member=guild.get_member(user_id)
+        if approve:
+            if not role or not member: return False,'The team role or applicant is no longer available.'
+            with db() as c:
+                existing=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(guild_id,user_id)).fetchone()
+                if existing:
+                    c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(guild_id,role_id,user_id))
+                    return False,f'This player is already in **{existing[0]}** and cannot join another team.'
+            try: await member.add_roles(role,reason=f'Team application approved by {actor}')
+            except discord.Forbidden: return False,'Bot needs Manage Roles and its role must be above the team role.'
+            try:
+                with db() as c:
+                    c.execute('INSERT INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) VALUES(?,?,?,?,0)',(guild_id,role_id,user_id,int(time.time())))
+                    c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(guild_id,role_id,user_id))
+            except sqlite3.IntegrityError:
+                try: await member.remove_roles(role,reason='Membership already exists in another tournament team')
+                except discord.HTTPException: pass
+                return False,'This player is already registered in another team.'
+            try: await member.send(f'✅ Your application to **{req[0]}** was approved.')
+            except discord.HTTPException: pass
+            return True,f'Approved {member.mention} for **{req[0]}**.'
+        with db() as c: c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(guild_id,role_id,user_id))
+        if member:
+            try: await member.send(f'Your application to **{req[0]}** was declined by the team captain or a server Admin.')
+            except discord.HTTPException: pass
+        return True,f'Rejected the application for **{req[0]}**.'
+
+    async def _resolve_team_request(self,ctx,member,approve):
+        with db() as c:
+            row=c.execute('SELECT role_id FROM fs_team_join_requests_v2 WHERE guild_id=? AND user_id=? ORDER BY requested_at LIMIT 1',(ctx.guild.id,member.id)).fetchone()
+        if not row: return await ctx.send('No pending team application was found for that player.')
+        ok,msg=await self._resolve_team_request_ids(ctx.guild.id,row[0],member.id,approve,ctx.author)
+        await ctx.send(('✅ ' if ok and approve else '❌ ' if not ok else 'Application declined. ')+msg)
+
+    @commands.command(name='teamapprove')
+    @commands.guild_only()
+    async def team_approve(self,ctx,member:discord.Member): await self._resolve_team_request(ctx,member,True)
+
+    @commands.command(name='teamreject')
+    @commands.guild_only()
+    async def team_reject(self,ctx,member:discord.Member): await self._resolve_team_request(ctx,member,False)
+
+    @commands.command(name='leaveteam')
+    @commands.guild_only()
+    async def leave_team(self, ctx):
+        with db() as c:
+            lock_row=c.execute('SELECT locked FROM fs_leaveteam_lock_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            rows=c.execute('SELECT role_id,role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t USING(guild_id,role_id) WHERE m.guild_id=? AND m.user_id=?',(ctx.guild.id,ctx.author.id)).fetchall()
+        if lock_row and lock_row[0]:
+            return await ctx.send('🔒 Leaving teams is currently locked by a developer.')
+        if not rows: return await ctx.send('You are not currently in a registered team.')
+        if len(rows)>1:
+            names=', '.join(r[1] for r in rows)
+            return await ctx.send(f'You are listed in multiple teams ({names}). Ask a developer to resolve this before leaving.')
+        role_id, name=rows[0]
+        with db() as c:
+            cap=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+        if cap and cap[0]==ctx.author.id:
+            return await ctx.send('The captain cannot leave their team. Ask a developer to transfer captaincy or delete the team first.')
+
+        class LeaveTeamConfirm(discord.ui.View):
+            def __init__(self, owner_id):
+                super().__init__(timeout=45)
+                self.owner_id=owner_id
+                self.confirmed=False
+            async def interaction_check(self, interaction):
+                if interaction.user.id != self.owner_id:
+                    await interaction.response.send_message('Only the player who started this request can use these buttons.',ephemeral=True)
+                    return False
+                return True
+            @discord.ui.button(label='Confirm leave',style=discord.ButtonStyle.danger,emoji='🚪')
+            async def confirm(self,interaction,button):
+                self.confirmed=True
+                for child in self.children: child.disabled=True
+                await interaction.response.edit_message(content=f'Leaving **{discord.utils.escape_markdown(name)}**…',view=self)
+                self.stop()
+            @discord.ui.button(label='Cancel',style=discord.ButtonStyle.secondary,emoji='✖️')
+            async def cancel(self,interaction,button):
+                self.confirmed=False
+                for child in self.children: child.disabled=True
+                await interaction.response.edit_message(content='❎ Leaving the team was cancelled.',view=self)
+                self.stop()
+
+        view=LeaveTeamConfirm(ctx.author.id)
+        prompt=await ctx.send(f'⚠️ Are you sure you want to leave **{discord.utils.escape_markdown(name)}**?',view=view)
+        timed_out=await view.wait()
+        if not view.confirmed:
+            if timed_out:
+                for child in view.children: child.disabled=True
+                try: await prompt.edit(content='⌛ Leave confirmation expired. You are still in the team.',view=view)
+                except discord.HTTPException: pass
+            return
+        # Re-check the lock and captain status at confirmation time.
+        with db() as c:
+            locked=c.execute('SELECT locked FROM fs_leaveteam_lock_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            captain=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+        if locked and locked[0]: return await ctx.send('🔒 Leaving teams was locked before your confirmation could be processed.')
+        if captain and captain[0]==ctx.author.id: return await ctx.send('The captain cannot leave their team. Ask a developer to transfer captaincy first.')
+        role=ctx.guild.get_role(role_id)
+        if role:
+            try: await ctx.author.remove_roles(role, reason='Player left tournament team')
+            except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team role.')
+        with db() as c:
+            c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,ctx.author.id))
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND user_id=?',(ctx.guild.id,ctx.author.id))
+        await ctx.send(f'You have left **{discord.utils.escape_markdown(name)}**.')
+
+    @commands.command(name='teamlist')
+    @commands.guild_only()
+    async def team_list(self, ctx, page: int=1):
+        with db() as c:
+            teams=c.execute('SELECT t.role_id,t.role_name,r.user_id,(SELECT COUNT(*) FROM fs_team_members_v2 m WHERE m.guild_id=t.guild_id AND m.role_id=t.role_id) FROM fs_teams_v2 t LEFT JOIN fs_team_registrations_v2 r ON r.guild_id=t.guild_id AND r.role_id=t.role_id WHERE t.guild_id=? ORDER BY t.role_name COLLATE NOCASE',(ctx.guild.id,)).fetchall()
+        if not teams: return await ctx.send('No teams have registered yet.')
+        pages=[teams[i:i+8] for i in range(0,len(teams),8)]
+        page=max(1,min(page,len(pages)))
+        # Fetch all vice-captains in one query instead of opening one SQLite
+        # connection per team while building each page.
+        with db() as c:
+            vice_rows=c.execute('SELECT role_id,user_id FROM fs_team_members_v2 WHERE guild_id=? AND is_vice=1',(ctx.guild.id,)).fetchall()
+        vice_by_role={rid:uid for rid,uid in vice_rows}
+        def make_embed(index):
+            e=discord.Embed(title=f'🏆 Registered Teams · {ctx.guild.name}', color=discord.Color.gold(), description='')
+            lines=[]
+            for n,(rid,name,captain_id,members) in enumerate(pages[index],start=index*8+1):
+                captain=ctx.guild.get_member(captain_id) if captain_id else None
+                vice_id=vice_by_role.get(rid)
+                vice=ctx.guild.get_member(vice_id) if vice_id else None
+                lines.append(f'**{n}. {discord.utils.escape_markdown(name)}**\n👑 Captain: {captain.mention if captain else "Unknown"}'+(f'\n🛡️ Vice-captain: {vice.mention}' if vice else '')+f'\n👥 Members: **{members or (1 if captain_id else 0)}**')
+            e.description='\n\n'.join(lines)
+            e.set_footer(text=f'Page {index+1}/{len(pages)} · {len(teams)} registered teams · 8 teams per page')
+            return e
+        if len(pages)==1: return await ctx.send(embed=make_embed(0))
+        view=_FootballTeamListView(ctx.author.id, pages, make_embed)
+        await ctx.send(embed=make_embed(page-1),view=view)
+
+    @commands.command(name='teaminfo',aliases=['teamroster'])
+    @commands.guild_only()
+    async def team_info(self,ctx,*,team_name:str=None):
+        if team_name:
+            row=self._team_row(ctx.guild.id,team_name)
+        else:
+            with db() as c:
+                mine=c.execute('SELECT t.role_id,t.role_name,t.stadium_channel_id,r.user_id FROM fs_teams_v2 t JOIN fs_team_members_v2 m ON m.guild_id=t.guild_id AND m.role_id=t.role_id LEFT JOIN fs_team_registrations_v2 r ON r.guild_id=t.guild_id AND r.role_id=t.role_id WHERE t.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,ctx.author.id)).fetchone()
+            row=mine
+        if not row: return await ctx.send('Team not found. Use `!teamlist` or `!teaminfo <teamname>`.')
+        role_id,name,channel_id,captain_id=row
+        with db() as c:
+            members=c.execute('SELECT user_id,is_vice FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? ORDER BY is_vice DESC,joined_at',(ctx.guild.id,role_id)).fetchall()
+            reg=c.execute('SELECT stadium_name,picture_filename FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+        captain=ctx.guild.get_member(captain_id) if captain_id else None
+        vice_id=next((uid for uid,is_vice in members if is_vice),None)
+        vice=ctx.guild.get_member(vice_id) if vice_id else None
+        player_lines=[]
+        for i,(uid,is_vice) in enumerate(members,1):
+            m=ctx.guild.get_member(uid)
+            player_lines.append(f'**{i}.** {m.mention if m else f"<@{uid}>"}'+(' · 🛡️ Vice-captain' if is_vice else ' · 👑 Captain' if uid==captain_id else ''))
+        role=ctx.guild.get_role(role_id); channel=ctx.guild.get_channel(channel_id)
+        e=discord.Embed(title=f'⚽ {name}',color=role.colour if role else discord.Color.blurple())
+        e.add_field(name='👑 Captain',value=captain.mention if captain else 'Unknown',inline=True)
+        e.add_field(name='🛡️ Vice-captain',value=vice.mention if vice else 'Not appointed',inline=True)
+        e.add_field(name='👥 Members',value=str(len(members)),inline=True)
+        e.add_field(name='🏟️ Stadium',value=(f'{reg[0]} · {channel.mention}' if reg and channel else (reg[0] if reg else 'Not available')),inline=False)
+        e.add_field(name=f'📋 Team Roster ({len(members)})',value='\n'.join(player_lines)[:1024] or 'No members yet.',inline=False)
+        await ctx.send(embed=e)
+
+    @commands.command(name='teamkick')
+    @commands.guild_only()
+    async def team_kick(self,ctx,member:discord.Member):
+        with db() as c:
+            own=c.execute('SELECT role_id FROM fs_team_registrations_v2 WHERE guild_id=? AND user_id=?',(ctx.guild.id,ctx.author.id)).fetchone()
+            admin=self.is_dev(ctx)
+            if own: role_id=own[0]
+            elif admin:
+                row=c.execute('SELECT role_id FROM fs_team_members_v2 WHERE guild_id=? AND user_id=? LIMIT 1',(ctx.guild.id,member.id)).fetchone(); role_id=row[0] if row else None
+            else: role_id=None
+        if not role_id: return await ctx.send('Only a team captain or server Admin can remove a team member.')
+        with db() as c:
+            captain=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+            if not admin and (not captain or captain[0]!=ctx.author.id): return await ctx.send('You can only kick players from your own team.')
+            if captain and captain[0]==member.id: return await ctx.send('The captain cannot be kicked. Transfer captaincy first.')
+            exists=c.execute('SELECT 1 FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id)).fetchone()
+            team=c.execute('SELECT role_name FROM fs_teams_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+        if not exists: return await ctx.send('That player is not in this team.')
+        role=ctx.guild.get_role(role_id)
+        if role:
+            try: await member.remove_roles(role,reason=f'Team member removed by {ctx.author}')
+            except discord.Forbidden: return await ctx.send('Bot needs Manage Roles and its role must be above the team role.')
+        with db() as c: c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id))
+        try: await member.send(f'You were removed from **{team[0] if team else "the team"}**.')
+        except discord.HTTPException: pass
+        await ctx.send(f'👢 Removed {member.mention} from **{team[0] if team else "the team"}**.')
+
+    @commands.command(name='teamping')
+    @commands.guild_only()
+    @commands.cooldown(1, 20, commands.BucketType.user)
+    async def team_ping(self,ctx):
+        with db() as c:
+            row=c.execute('SELECT t.role_id,t.role_name,r.user_id FROM fs_teams_v2 t JOIN fs_team_members_v2 m ON m.guild_id=t.guild_id AND m.role_id=t.role_id LEFT JOIN fs_team_registrations_v2 r ON r.guild_id=t.guild_id AND r.role_id=t.role_id WHERE t.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,ctx.author.id)).fetchone()
+            vice=c.execute('SELECT is_vice FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,row[0],ctx.author.id)).fetchone() if row else None
+        if not row: return await ctx.send('You must be in a registered team to use `!teamping`.')
+        if not (row[2]==ctx.author.id or (vice and vice[0])):
+            return await ctx.send('Only the team captain or vice-captain can use `!teamping`.')
+        role=ctx.guild.get_role(row[0])
+        if not role: return await ctx.send('The team role is missing.')
+        await ctx.send(f'📣 {role.mention} — **The captain needs you!**',allowed_mentions=discord.AllowedMentions(roles=True,users=True,everyone=False))
+
+    @commands.command(name='teamchat')
+    @commands.guild_only()
+    async def team_chat(self,ctx,*,message:str):
+        with db() as c:
+            row=c.execute('SELECT m.role_id,t.role_name,r.user_id,m.is_vice FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id LEFT JOIN fs_team_registrations_v2 r ON r.guild_id=m.guild_id AND r.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,ctx.author.id)).fetchone()
+            members=c.execute('SELECT user_id FROM fs_team_members_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0])).fetchall() if row else []
+            tour=c.execute('SELECT title FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        if not row: return await ctx.send('You must be a registered team captain or vice-captain to use `!teamchat`.')
+        if not (row[2]==ctx.author.id or bool(row[3])):
+            return await ctx.send('Only the team captain or vice-captain can use `!teamchat`.')
+        sender_role='Captain' if row[2]==ctx.author.id else 'Vice-captain'
+        tournament_name=tour[0] if tour else 'Tournament'
+        delivered=0; failed=0
+        for (uid,) in members:
+            member=ctx.guild.get_member(uid)
+            if not member:
+                try: member=await ctx.guild.fetch_member(uid)
+                except discord.HTTPException: member=None
+            if not member: continue
+            try:
+                embed=discord.Embed(title=f'💬 {row[1]} · Team Chat',description=message[:4000],color=discord.Color.blurple())
+                embed.add_field(name='Sent by',value=f'{ctx.author} ({sender_role})',inline=False)
+                embed.add_field(name='Tournament',value=f'{tournament_name}\n{ctx.guild.name}',inline=False)
+                await member.send(embed=embed)
+                delivered+=1
+            except discord.HTTPException: failed+=1
+        await ctx.send(f'📨 Team message sent to **{delivered}** member(s). {failed} member(s) could not receive DMs.')
+
+    @commands.command(name='teamvice')
+    @commands.guild_only()
+    async def team_vice(self, ctx, member: discord.Member):
+        with db() as c:
+            own=c.execute('SELECT role_id FROM fs_team_registrations_v2 WHERE guild_id=? AND user_id=?',(ctx.guild.id,ctx.author.id)).fetchone()
+            vice_role_row=c.execute('SELECT vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        if not own: return await ctx.send('Only a registered team captain can appoint a vice-captain.')
+        role_id=own[0]
+        with db() as c:
+            is_member=c.execute('SELECT 1 FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id)).fetchone()
+            role_row=c.execute('SELECT role_name FROM fs_teams_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+            previous=c.execute('SELECT user_id FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND is_vice=1',(ctx.guild.id,role_id)).fetchone()
+        if not is_member: return await ctx.send('The vice-captain must already be a member of your team. They can apply with `!jointeam <teamname>`.')
+        vice_role=await self._fetch_tournament_role(ctx.guild,vice_role_row[0]) if vice_role_row and vice_role_row[0] else None
+        if not vice_role: return await ctx.send('The configured vice-captain role is missing. Ask the tournament creator to check the tournament roles.')
+        if not ctx.guild.me.guild_permissions.manage_roles:
+            return await ctx.send('The bot needs Manage Roles permission to assign the vice-captain role.')
+        try:
+            if previous and previous[0] != member.id:
+                previous_member=ctx.guild.get_member(previous[0])
+                if previous_member and vice_role in previous_member.roles:
+                    await previous_member.remove_roles(vice_role,reason='Vice-captain changed for team')
+            if vice_role not in member.roles:
+                await member.add_roles(vice_role,reason=f'Appointed vice-captain of {role_row[0] if role_row else "team"}')
+        except discord.Forbidden:
+            return await ctx.send('I cannot assign that role. Move the bot role above the vice-captain role and check Manage Roles permission.')
+        except discord.HTTPException:
+            return await ctx.send('Discord could not update the vice-captain role. Please try again.')
+        with db() as c:
+            c.execute('UPDATE fs_team_members_v2 SET is_vice=0 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id))
+            c.execute('UPDATE fs_team_members_v2 SET is_vice=1 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id))
+        await ctx.send(
+            f'🛡️ {member.mention} is now vice-captain of **{discord.utils.escape_markdown(role_row[0])}** and has been given {vice_role.mention}.',
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False, replied_user=False)
+        )
+
+    @commands.command(name='teamforceadd', aliases=['tfa'])
+    @commands.guild_only()
+    async def team_force_add(self, ctx, member: discord.Member, *, team_name: str):
+        if not await self.dev_only(ctx): return
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('Team not found.')
+        role=ctx.guild.get_role(row[0])
+        if not role: return await ctx.send('Team role no longer exists.')
+        with db() as c:
+            existing=c.execute('SELECT t.role_name FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,member.id)).fetchone()
+            if existing:
+                if existing[0].casefold()==row[1].casefold(): return await ctx.send(f'{member.mention} is already in **{discord.utils.escape_markdown(row[1])}**.')
+                return await ctx.send(f'❌ {member.mention} is already in **{discord.utils.escape_markdown(existing[0])}**. Remove them from that team first.')
+        try: await member.add_roles(role,reason=f'Developer force-added by {ctx.author}')
+        except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team role.')
+        try:
+            with db() as c: c.execute('INSERT INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) VALUES(?,?,?,?,0)',(ctx.guild.id,role.id,member.id,int(time.time())))
+        except sqlite3.IntegrityError:
+            try: await member.remove_roles(role,reason='Player already belongs to another tournament team')
+            except discord.HTTPException: pass
+            return await ctx.send('❌ That player is already registered in another team.')
+        await ctx.send(f'✅ Added {member.mention} to **{discord.utils.escape_markdown(row[1])}**.')
+
+    @commands.command(name='teamforceremove', aliases=['tfr'])
+    @commands.guild_only()
+    async def team_force_remove(self, ctx, member: discord.Member, *, team_name: str):
+        if not await self.dev_only(ctx): return
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('Team not found.')
+        role_id,role_name=row[0],row[1]
+        with db() as c:
+            captain=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role_id)).fetchone()
+            exists=c.execute('SELECT is_vice FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id)).fetchone()
+            vice_role_row=c.execute('SELECT vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        role=ctx.guild.get_role(role_id)
+        if not exists and (not role or role not in member.roles):
+            return await ctx.send(f'{member.mention} is not in **{discord.utils.escape_markdown(role_name)}**.')
+        if captain and captain[0]==member.id:
+            return await ctx.send('❌ You cannot force-remove a team captain. Transfer captaincy with `!teamcaptain` first.')
+        try:
+            if role and role in member.roles: await member.remove_roles(role,reason=f'Developer force-removed by {ctx.author}')
+            if exists and exists[0] and vice_role_row and vice_role_row[0]:
+                vice_role=await self._fetch_tournament_role(ctx.guild,vice_role_row[0])
+                if vice_role and vice_role in member.roles: await member.remove_roles(vice_role,reason='Developer removed team vice-captain')
+        except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team and vice-captain roles.')
+        with db() as c:
+            c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,role_id,member.id))
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND user_id=?',(ctx.guild.id,member.id))
+        await ctx.send(f'✅ Force-removed {member.mention} from **{discord.utils.escape_markdown(role_name)}**.')
+
+    @commands.command(name='teamcaptain')
+    @commands.guild_only()
+    async def team_change_captain(self, ctx, member: discord.Member, *, team_name: str):
+        if not await self.dev_only(ctx): return
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('Team not found.')
+        with db() as c:
+            existing=c.execute('SELECT t.role_name,t.role_id FROM fs_team_members_v2 m JOIN fs_teams_v2 t ON t.guild_id=m.guild_id AND t.role_id=m.role_id WHERE m.guild_id=? AND m.user_id=? LIMIT 1',(ctx.guild.id,member.id)).fetchone()
+            old_cap=c.execute('SELECT user_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0])).fetchone()
+            settings=c.execute('SELECT captain_role_id,vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        if existing and existing[1] != row[0]:
+            return await ctx.send(f'❌ {member.mention} is already in **{discord.utils.escape_markdown(existing[0])}**. Remove them from that team first.')
+        team_role=ctx.guild.get_role(row[0])
+        captain_role=await self._fetch_tournament_role(ctx.guild,settings[0]) if settings and settings[0] else None
+        vice_role=await self._fetch_tournament_role(ctx.guild,settings[1]) if settings and settings[1] else None
+        if not captain_role: return await ctx.send('The configured Captain role is missing. Check `!tour create` settings.')
+        old_member=ctx.guild.get_member(old_cap[0]) if old_cap else None
+        if old_cap and old_member is None:
+            try: old_member=await ctx.guild.fetch_member(old_cap[0])
+            except discord.HTTPException: old_member=None
+        try:
+            if old_member and old_member.id != member.id and captain_role in old_member.roles:
+                await old_member.remove_roles(captain_role,reason='Captain changed by developer')
+            roles_to_add=[r for r in (team_role,captain_role) if r and r not in member.roles]
+            if roles_to_add: await member.add_roles(*roles_to_add,reason='Developer changed team captain')
+            if vice_role and vice_role in member.roles:
+                await member.remove_roles(vice_role,reason='New captain cannot retain vice-captain role')
+        except discord.Forbidden:
+            return await ctx.send('I need Manage Roles permission and the bot role above the team, Captain and Vice-Captain roles.')
+        except discord.HTTPException:
+            return await ctx.send('Discord could not update the captain roles. Please try again.')
+        with db() as c:
+            if old_cap and old_cap[0] != member.id:
+                c.execute('UPDATE fs_team_members_v2 SET is_vice=0 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,row[0],old_cap[0]))
+            c.execute('UPDATE fs_team_registrations_v2 SET user_id=? WHERE guild_id=? AND role_id=?',(member.id,ctx.guild.id,row[0]))
+            c.execute('INSERT OR IGNORE INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) VALUES(?,?,?,?,0)',(ctx.guild.id,row[0],member.id,int(time.time())))
+            c.execute('UPDATE fs_team_members_v2 SET is_vice=0 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,row[0],member.id))
+        await ctx.send(f'👑 {member.mention} is now captain of **{discord.utils.escape_markdown(row[1])}**. The previous captain role has been removed.')
+
+    @commands.command(name='teamedit')
+    @commands.guild_only()
+    async def team_edit(self, ctx, *, team_name: str):
+        if not await self.dev_only(ctx): return
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('Team not found. Usage: `!teamedit <team name>`.')
+        role=ctx.guild.get_role(row[0])
+        channel=ctx.guild.get_channel(row[2])
+        if not role: return await ctx.send('Team role no longer exists.')
+        class TeamEditChoice(discord.ui.View):
+            def __init__(self, owner_id):
+                super().__init__(timeout=60)
+                self.owner_id=owner_id
+                self.choice=None
+            async def interaction_check(self,interaction):
+                if interaction.user.id!=self.owner_id:
+                    await interaction.response.send_message('Only the developer who started this edit can choose an option.',ephemeral=True)
+                    return False
+                return True
+            async def choose(self,interaction,choice):
+                self.choice=choice
+                for child in self.children: child.disabled=True
+                await interaction.response.edit_message(content=f'Editing **{discord.utils.escape_markdown(row[1])}**: {choice.replace("_"," ").title()}.',view=self)
+                self.stop()
+            @discord.ui.button(label='Team name',style=discord.ButtonStyle.primary)
+            async def name_button(self,interaction,button): await self.choose(interaction,'name')
+            @discord.ui.button(label='Role colour',style=discord.ButtonStyle.primary)
+            async def colour_button(self,interaction,button): await self.choose(interaction,'colour')
+            @discord.ui.button(label='Stadium name',style=discord.ButtonStyle.primary)
+            async def stadium_button(self,interaction,button): await self.choose(interaction,'stadium')
+            @discord.ui.button(label='Team logo',style=discord.ButtonStyle.primary)
+            async def logo_button(self,interaction,button): await self.choose(interaction,'logo')
+            @discord.ui.button(label='Cancel',style=discord.ButtonStyle.secondary)
+            async def cancel_button(self,interaction,button): await self.choose(interaction,'cancel')
+        view=TeamEditChoice(ctx.author.id)
+        await ctx.send(f'🛠️ **What would you like to edit for {discord.utils.escape_markdown(row[1])}?**',view=view)
+        await view.wait()
+        if not view.choice or view.choice=='cancel': return
+        prompts={'name':'Send the new team name (2–90 characters).','colour':'Send the new role colour as a CSS colour name or `#RRGGBB`.','stadium':'Send the new stadium name (2–80 characters).','logo':'Upload the new team logo as an image attachment (maximum 8 MB).'}
+        await ctx.send(prompts[view.choice])
+        def check(m): return m.author.id==ctx.author.id and m.channel.id==ctx.channel.id and m.guild and m.guild.id==ctx.guild.id
+        try: response=await self.bot.wait_for('message',check=check,timeout=180)
+        except asyncio.TimeoutError: return await ctx.send('Team edit timed out; no changes were made.')
+        value=response.content.strip()
+        if view.choice=='logo':
+            attachment=next((a for a in response.attachments if (a.content_type or '').startswith('image/')),None)
+            if not attachment: return await ctx.send('Please attach a valid image. No changes were made.')
+            if attachment.size>8*1024*1024: return await ctx.send('That image is larger than 8 MB. No changes were made.')
+            image_bytes=await attachment.read()
+            try: await role.edit(display_icon=image_bytes,reason=f'Team logo edited by developer {ctx.author}')
+            except (discord.Forbidden,discord.HTTPException,TypeError) as exc:
+                return await ctx.send('I could not update the team role icon. Check role-icon support and bot role permissions.')
+            if channel:
+                try:
+                    async for msg in channel.history(limit=100,oldest_first=True):
+                        if msg.author.id==self.bot.user.id and msg.content.startswith('🏟️ **NEW TEAM REGISTERED**'):
+                            await msg.edit(attachments=[],files=[discord.File(io.BytesIO(image_bytes),filename=attachment.filename[:100])])
+                            break
+                except discord.HTTPException: pass
+            with db() as c: c.execute('UPDATE fs_team_registrations_v2 SET picture_filename=? WHERE guild_id=? AND role_id=?',(attachment.filename[:150],ctx.guild.id,row[0]))
+            return await ctx.send(f'✅ Updated the team logo for **{discord.utils.escape_markdown(row[1])}**.')
+        if view.choice=='name':
+            if not 2<=len(value)<=90 or '@everyone' in value.lower() or '@here' in value.lower(): return await ctx.send('Invalid team name. No changes were made.')
+            duplicate=self._team_row(ctx.guild.id,value)
+            if duplicate and duplicate[0]!=row[0]: return await ctx.send('Another team already uses that name.')
+            try: await role.edit(name=value,reason=f'Team edited by developer {ctx.author}')
+            except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team role.')
+            with db() as c:
+                c.execute('UPDATE fs_teams_v2 SET role_name=? WHERE guild_id=? AND role_id=?',(value,ctx.guild.id,row[0]))
+                c.execute('UPDATE fs_fixtures_v2 SET reserve_team_name=? WHERE guild_id=? AND reserve_team_name=?',(value,ctx.guild.id,row[1]))
+            # Keep the stadium topic and original announcement in sync with the new role name.
+            if channel:
+                try: await channel.edit(topic=f'{value} official tournament stadium')
+                except discord.HTTPException: pass
+                try:
+                    async for msg in channel.history(limit=100,oldest_first=True):
+                        if msg.author.id==self.bot.user.id and msg.content.startswith('🏟️ **NEW TEAM REGISTERED**'):
+                            updated=msg.content.replace(row[1],value)
+                            await msg.edit(content=updated)
+                            break
+                except discord.HTTPException: pass
+            await ctx.send(f'✅ Team name changed to **{discord.utils.escape_markdown(value)}**. The team role, team listings and stadium announcement have been updated.')
+        elif view.choice=='colour':
+            try:
+                if re.fullmatch(r'#?[0-9a-fA-F]{6}',value): colour_value=int(value.removeprefix('#'),16)
+                else:
+                    from PIL import ImageColor
+                    rgb=ImageColor.getrgb(value); colour_value=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2]
+            except Exception: return await ctx.send('Unrecognised colour. Use a CSS colour name or #RRGGBB.')
+            try: await role.edit(colour=discord.Colour(colour_value),reason=f'Team colour edited by developer {ctx.author}')
+            except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team role.')
+            await ctx.send(f'✅ Updated the role colour for **{discord.utils.escape_markdown(row[1])}**.')
+        else:
+            if not 2<=len(value)<=80: return await ctx.send('Stadium name must be between 2 and 80 characters.')
+            with db() as c:
+                reg=c.execute('SELECT channel_template FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            template=(reg[0] if reg and reg[0] else 'stadium')
+            slug=re.sub(r'[^a-z0-9]+','-',value.lower()).strip('-')[:75].strip('-') or 'stadium'
+            new_channel_name=f'{template}-{slug}'[:100]
+            if channel:
+                try: await channel.edit(name=new_channel_name,topic=f'{row[1]} official tournament stadium · {value}')
+                except discord.Forbidden: return await ctx.send('I need Manage Channels permission to rename/update the stadium channel.')
+                except discord.HTTPException: return await ctx.send('Discord could not update the stadium channel.')
+            with db() as c: c.execute('UPDATE fs_team_registrations_v2 SET stadium_name=? WHERE guild_id=? AND role_id=?',(value,ctx.guild.id,row[0]))
+            if channel:
+                try:
+                    async for msg in channel.history(limit=100,oldest_first=True):
+                        if msg.author.id==self.bot.user.id and msg.content.startswith('🏟️ **NEW TEAM REGISTERED**'):
+                            lines=msg.content.splitlines()
+                            lines=[f'**Stadium:** {discord.utils.escape_markdown(value)}' if line.startswith('**Stadium:**') else line for line in lines]
+                            await msg.edit(content='\n'.join(lines))
+                            break
+                except discord.HTTPException: pass
+            await ctx.send(f'✅ Stadium updated to **{discord.utils.escape_markdown(value)}** and its channel has been renamed.')
+
+    @commands.command(name='teamdelete')
+    @commands.guild_only()
+    async def team_delete(self, ctx, *, team_name: str):
+        if not await self.dev_only(ctx): return
+        row=self._team_row(ctx.guild.id,team_name)
+        if not row: return await ctx.send('Team not found.')
+
+        class TeamDeleteConfirm(discord.ui.View):
+            def __init__(self, owner_id):
+                super().__init__(timeout=30)
+                self.owner_id=owner_id
+                self.confirmed=False
+            async def interaction_check(self, interaction):
+                if interaction.user.id != self.owner_id:
+                    await interaction.response.send_message('Only the developer who started this deletion can confirm it.', ephemeral=True)
+                    return False
+                return True
+            @discord.ui.button(label='Confirm deletion', style=discord.ButtonStyle.danger, emoji='🗑️')
+            async def confirm(self, interaction, button):
+                self.confirmed=True
+                for child in self.children: child.disabled=True
+                await interaction.response.edit_message(content=f'🗑️ Deletion confirmed for **{discord.utils.escape_markdown(row[1])}**. Processing…', view=self)
+                self.stop()
+            @discord.ui.button(label='Cancel', style=discord.ButtonStyle.secondary, emoji='✖️')
+            async def cancel(self, interaction, button):
+                self.confirmed=False
+                for child in self.children: child.disabled=True
+                await interaction.response.edit_message(content='❎ Team deletion cancelled.', view=self)
+                self.stop()
+
+        view=TeamDeleteConfirm(ctx.author.id)
+        prompt=await ctx.send(
+            f'⚠️ **Confirm team deletion**\nAre you sure you want to permanently delete **{discord.utils.escape_markdown(row[1])}**?\nThis also deletes its team role, stadium channel, registrations, join requests, and related fixtures.',
+            view=view, allowed_mentions=discord.AllowedMentions.none()
+        )
+        await view.wait()
+        if not view.confirmed:
+            # A timeout leaves the buttons enabled; an explicit Cancel disables them in its callback.
+            if not any(getattr(child, 'disabled', False) for child in view.children):
+                for child in view.children: child.disabled=True
+                try: await prompt.edit(content='⌛ Team deletion confirmation expired. Nothing was deleted.', view=view)
+                except discord.HTTPException: pass
+            return
+
+        role=ctx.guild.get_role(row[0]); channel=ctx.guild.get_channel(row[2])
+        if role:
+            try: await role.delete(reason=f'Team deleted by developer {ctx.author}')
+            except discord.Forbidden: return await ctx.send('I need Manage Roles permission and the bot role above the team role.')
+        channel_warning=False
+        if channel:
+            try: await channel.delete(reason=f'Team deleted by developer {ctx.author}')
+            except discord.Forbidden: channel_warning=True
+        with db() as c:
+            c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0]))
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0]))
+            c.execute('DELETE FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0]))
+            c.execute('DELETE FROM fs_fixtures_v2 WHERE guild_id=? AND (home_role_id=? OR away_role_id=?)',(ctx.guild.id,row[0],row[0]))
+            c.execute('DELETE FROM fs_teams_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0]))
+        result=f'🗑️ Deleted team **{discord.utils.escape_markdown(row[1])}**.'
+        if channel_warning: result+='\n⚠️ The team role and database records were deleted, but I could not delete its stadium channel.'
+        await ctx.send(result)
 
     @tournament.command(name='team')
     async def tournament_team(self, ctx, role: discord.Role, channel: discord.TextChannel):
         if not await self.dev_only(ctx): return
-        if not ctx.guild or role.is_default or role.managed:
-            return await ctx.send('❌ Select a normal, assignable team role in this server.')
+        if not ctx.guild or role.guild.id!=ctx.guild.id or channel.guild.id!=ctx.guild.id or role.is_default():
+            return await ctx.send('Choose a team role and stadium channel from this server. @everyone cannot be a team.')
         with db() as c:
-            tour = c.execute('SELECT team_count,drawn FROM fs_tournament WHERE id=1').fetchone()
-            if not tour: return await ctx.send('Create a tournament first with `!tournament create <title>`.')
-            if tour[1]: return await ctx.send('❌ The draw has already happened. Create a new tournament to change registered teams.')
-            c.execute('INSERT OR REPLACE INTO fs_teams(role_id,guild_id,role_name,stadium_channel_id,group_name) VALUES(?,?,?,?,NULL)',
-                      (role.id, ctx.guild.id, role.name[:100], channel.id))
-            count = c.execute('SELECT COUNT(*) FROM fs_teams').fetchone()[0]
-            needed = tour[0]
-        await ctx.send(f'✅ Registered **{role.name}** with home stadium {channel.mention}. Teams registered: **{count}/{needed}**.')
+            tour=c.execute('SELECT team_count,drawn,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            if not tour: return await ctx.send('Create a tournament first with `!tour create`.')
+            if tour[2] != 'active': return await ctx.send('This tournament has ended. Create a new one with `!tour create`.')
+            count=c.execute('SELECT COUNT(*) FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()[0]
+            if tour[1]: return await ctx.send('Registration is closed because the draw has already started.')
+            if c.execute('SELECT 1 FROM fs_teams_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,role.id)).fetchone(): return await ctx.send('That team role is already registered.')
+            if c.execute('SELECT 1 FROM fs_teams_v2 WHERE guild_id=? AND stadium_channel_id=?',(ctx.guild.id,channel.id)).fetchone(): return await ctx.send('That stadium is already assigned to another team. Each team must have its own stadium.')
+            c.execute('INSERT INTO fs_teams_v2(role_id,guild_id,role_name,stadium_channel_id,group_name) VALUES(?,?,?,?,NULL)',(role.id,ctx.guild.id,role.name[:100],channel.id))
+            count+=1
+        await ctx.send(f'✅ Registered **{discord.utils.escape_markdown(role.name)}** · **{count} teams registered**.', allowed_mentions=discord.AllowedMentions.none())
 
     @tournament.command(name='draw', aliases=['groups'])
-    async def tournament_draw(self, ctx):
+    async def tournament_draw(self, ctx, action=None):
         if not await self.dev_only(ctx): return
-        with db() as c:
-            tour = c.execute('SELECT team_count,group_count,drawn FROM fs_tournament WHERE id=1').fetchone()
-            if not tour: return await ctx.send('Create a tournament first.')
-            expected, groups, drawn = tour
-            teams = c.execute('SELECT role_id,role_name FROM fs_teams ORDER BY role_name COLLATE NOCASE').fetchall()
-            if drawn: return await ctx.send('❌ Groups have already been drawn for this tournament.')
-            if len(teams) != expected:
-                return await ctx.send(f'❌ You registered **{len(teams)}/{expected}** teams. Register exactly {expected} before drawing.')
-            random.shuffle(teams)
-            per_group = expected // groups
-            assignments = []
-            for i, (role_id, role_name) in enumerate(teams):
-                group = f'Group {chr(65 + i // per_group)}' if groups > 1 else 'League'
-                c.execute('UPDATE fs_teams SET group_name=? WHERE role_id=?', (group, role_id))
-                assignments.append((group, role_name))
-            c.execute('UPDATE fs_tournament SET drawn=1 WHERE id=1')
-        lines=[]
-        for group in sorted({x[0] for x in assignments}):
-            names=[name for g,name in assignments if g==group]
-            lines.append(f'**{group}**\n' + '\n'.join(f'• {discord.utils.escape_markdown(n)}' for n in names))
-        await ctx.send('🎲 **OFFICIAL GROUP DRAW**\n' + '\n\n'.join(lines) + '\n\nEvery group has the same number of teams. Use `!tournament fixtures <round> <title>` to publish a round.')
+        if action is not None:
+            return await self._draw_control(ctx, action)
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
 
-    @tournament.command(name='fixtures', aliases=['makefixtures'])
-    async def tournament_fixtures(self, ctx, round_no: int, *, fixture_title: str):
-        if not await self.dev_only(ctx): return
-        if round_no < 1 or round_no > 64: return await ctx.send('Round must be between 1 and 64.')
+        # Validate the tournament before asking for the reveal speed.
         with db() as c:
-            tour = c.execute('SELECT title,drawn FROM fs_tournament WHERE id=1').fetchone()
-            if not tour or not tour[1]: return await ctx.send('Create the tournament, register all teams, and run `!tournament draw` first.')
-            teams = c.execute('SELECT role_id,role_name,stadium_channel_id,group_name FROM fs_teams ORDER BY group_name,role_name').fetchall()
-            existing = c.execute('SELECT COUNT(*) FROM fs_fixtures WHERE round_no=?', (round_no,)).fetchone()[0]
-            if existing: return await ctx.send(f'❌ Round {round_no} fixtures already exist.')
+            t=c.execute('SELECT team_count,group_count,drawn,title,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            teams=c.execute('SELECT role_id,role_name FROM fs_teams_v2 WHERE guild_id=? ORDER BY role_name COLLATE NOCASE',(ctx.guild.id,)).fetchall()
+            if not t: return await ctx.send('Create a tournament first.')
+            if t[4] != 'active': return await ctx.send('This tournament has ended. Create a new one with `!tour create`.')
+            if t[2]: return await ctx.send('The group draw is already complete.')
+            if len(teams)<2: return await ctx.send(f'At least two teams must register before the draw. Current registrations: {len(teams)}.')
+
+        group_msg=await self.ask(
+            ctx,
+            f'👥 **How many groups should the {len(teams)} registered teams be divided into?**\n'
+            f'Reply with a whole number from `1` to `{len(teams)}`.\n'
+            'Example: enter `4` to create Group A, Group B, Group C and Group D.'
+        )
+        if not group_msg:
+            return await ctx.send('Draw cancelled because the group-count selection timed out. No groups were changed.')
+        try:
+            group_count=int(group_msg.content.strip())
+            if not 1 <= group_count <= len(teams):
+                raise ValueError
+        except (TypeError, ValueError):
+            return await ctx.send(f'Invalid group count. Enter a whole number from `1` to `{len(teams)}`. No groups were changed.')
+
+        timer_msg=await self.ask(ctx, '**How many seconds should I wait between each team reveal?**\nReply with a whole number from `0` to `60`.')
+        if not timer_msg:
+            return await ctx.send('Draw cancelled because the timer selection timed out. No groups were changed.')
+        try:
+            reveal_delay=float(timer_msg.content.strip())
+            if not reveal_delay.is_integer() or not 0 <= reveal_delay <= 60:
+                raise ValueError
+            reveal_delay=int(reveal_delay)
+        except (TypeError, ValueError):
+            return await ctx.send('Invalid timer. Enter a whole number from `0` to `60`. No groups were changed.')
+
+        with db() as c:
+            # Re-check before saving. Keep team group assignments, drawn flag and
+            # resumable reveal payload in one transaction so a failed write cannot
+            # leave the tournament marked drawn with no working draw state.
+            c.execute('BEGIN IMMEDIATE')
+            t=c.execute('SELECT team_count,group_count,drawn,title,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            teams=c.execute('SELECT role_id,role_name FROM fs_teams_v2 WHERE guild_id=? ORDER BY role_name COLLATE NOCASE',(ctx.guild.id,)).fetchall()
+            if not t or t[4] != 'active' or t[2] or len(teams)<2:
+                return await ctx.send('The tournament changed while choosing the timer. Check registration and try `!draw` again.')
+            if group_count > len(teams):
+                return await ctx.send('The registered team count changed while choosing groups. Run `!draw` again.')
+            random.shuffle(teams)
+            group_names=(
+                [f'Group {chr(65+i)}' if i < 26 else f'Group {i+1}' for i in range(group_count)]
+                if group_count > 1 else ['League']
+            )
+            buckets={name:[] for name in group_names}
+            for i,(rid,name) in enumerate(teams):
+                group=group_names[i % len(group_names)]
+                buckets[group].append((rid,name))
+            draw_groups=[]
+            for group in group_names:
+                picks=buckets[group]
+                random.shuffle(picks)
+                draw_groups.append({'name':group,'teams':[[int(rid),name] for rid,name in picks]})
+                for rid,_name in picks:
+                    c.execute('UPDATE fs_teams_v2 SET group_name=? WHERE guild_id=? AND role_id=?',(group,ctx.guild.id,rid))
+            payload={'title':t[3],'groups':draw_groups,'group_index':0,'team_index':0,'pick_no':1,'delay':reveal_delay}
+            c.execute("INSERT OR REPLACE INTO fs_draw_state_v2(guild_id,payload,status,updated_at) VALUES(?,?,'running',?)",(ctx.guild.id,json.dumps(payload),int(time.time())))
+            c.execute('UPDATE fs_tournament_v2 SET group_count=?,drawn=1 WHERE guild_id=? AND status=\'active\'',(group_count,ctx.guild.id))
+        with db() as c:
+            configured_roles=c.execute('SELECT captain_role_id,vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        captain_role=await self._fetch_tournament_role(ctx.guild,configured_roles[0]) if configured_roles else None
+        vice_role=await self._fetch_tournament_role(ctx.guild,configured_roles[1]) if configured_roles else None
+        for configured_role in (captain_role,vice_role):
+            if configured_role and not configured_role.mentionable:
+                try: await configured_role.edit(mentionable=True,reason='Allow captain and vice-captain roles to be mentioned in tournament draw')
+                except discord.HTTPException: pass
+        role_line=''
+        if captain_role or vice_role:
+            role_line='\n' + ' · '.join(part for part in (
+                f'👑 Captain role: {captain_role.mention}' if captain_role else '',
+                f'🛡️ Vice-captain role: {vice_role.mention}' if vice_role else ''
+            ) if part)
+        await ctx.send(
+            f'🎩 **THE OFFICIAL GROUP DRAW IS LIVE!**\n'
+            f'🏆 **{discord.utils.escape_markdown(t[3])}**\n'
+            f'The teams have been shuffled. Reveal interval: **{reveal_delay} second(s)**. Let the draw begin...'
+            f'{role_line}\n━━━━━━━━━━━━━━━━━━━━\n'
+            'Use `!draw stop` to pause and `!draw resume` to continue.',
+            allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False)
+        )
+        await self._continue_group_draw(ctx)
+
+    @commands.command(name='draw')
+    async def draw_short(self,ctx,action=None):
+        # Call the registered subcommand callback directly so !draw and !tour draw
+        # execute the same implementation without command-dispatch ambiguity.
+        await self.tournament_draw.callback(self, ctx, action)
+
+    @commands.command(name='fixtures')
+    async def fixtures_short(self,ctx):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            t=c.execute('SELECT title,drawn,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            if not t or t[2] != 'active': return await ctx.send('There is no active tournament. Run `!tour create` to start one.')
+            if not t[1]: return await ctx.send('Finish registration and run `!draw` first.')
+        m=await self.ask(ctx,'**Which stage are these fixtures for?** Reply with: `League`, `Knockouts`, `Quarter-finals`, `Semi-finals`, or `Final`.')
+        if not m:return await ctx.send('Fixture creation timed out.')
+        stage=m.content.strip().lower()
+        valid={'league':'League','group':'League','group stage':'League','knockouts':'Knockouts','knockout':'Knockouts','quarter-finals':'Quarter-finals','quarterfinals':'Quarter-finals','semi-finals':'Semi-finals','semifinals':'Semi-finals','final':'Final'}
+        stage=valid.get(stage)
+        if not stage:return await ctx.send('Unknown stage. No fixtures were created.')
+        m=await self.ask(ctx,'Which round number is this? (Enter a positive number; each stage can have its own round label.)')
+        try: round_no=int(m.content.strip()) if m else 0
+        except ValueError: round_no=0
+        if round_no<1:return await ctx.send('Invalid round number.')
+        # Match days are numbered automatically from the round number; no calendar date is requested.
+        match_date=f'Match Day {round_no}'
+        m=await self.ask(ctx,'Attach any match rules or extra text to include in the fixture announcements. Type `skip` if none.')
+        extra='' if not m or m.content.strip().lower()=='skip' else m.content.strip()[:1500]
+        with db() as c:
+            if c.execute('SELECT 1 FROM fs_fixtures_v2 WHERE guild_id=? AND round_no=? AND stage=?',(ctx.guild.id,round_no,stage)).fetchone(): return await ctx.send('Fixtures already exist for that stage and round.')
+            teams=c.execute('SELECT role_id,role_name,stadium_channel_id,group_name FROM fs_teams_v2 WHERE guild_id=? ORDER BY group_name,role_name',(ctx.guild.id,)).fetchall()
             groups={}
-            for row in teams: groups.setdefault(row[3], []).append(row)
+            for row in teams: groups.setdefault(row[3] or 'League',[]).append(row)
             pairs=[]
-            for group, entries in groups.items():
-                entries=list(entries)
-                # Circle-method round robin: each team plays at most once in a round.
-                if len(entries) % 2: entries.append(None)
-                n=len(entries)
-                total_rounds=n-1
-                if round_no > total_rounds: continue
-                rotation=entries[:]
-                for r in range(1, round_no):
-                    rotation=[rotation[0], rotation[-1], *rotation[1:-1]]
-                for i in range(n//2):
-                    a,b=rotation[i],rotation[n-1-i]
-                    if a is None or b is None: continue
-                    # Alternate home advantage by round and pairing index.
-                    home,away=(a,b) if (round_no+i)%2 else (b,a)
-                    pairs.append((group,home,away))
-            if not pairs:
-                return await ctx.send('No fixtures exist for that round. Check the round number and group sizes.')
-            today=datetime.now(ZoneInfo('Asia/Kolkata')).date().isoformat()
-            # One round is scheduled per day; all fixtures in this round are the day's matches.
-            match_date=(datetime.now(ZoneInfo('Asia/Kolkata')).date() + timedelta(days=round_no-1)).isoformat()
-            for group,home,away in pairs:
-                c.execute('INSERT INTO fs_fixtures(round_no,group_name,home_role_id,away_role_id,title,match_date) VALUES(?,?,?,?,?,?)',
-                          (round_no,group,home[0],away[0],fixture_title[:100],match_date))
-            fixture_rows=c.execute('SELECT id,group_name,home_role_id,away_role_id FROM fs_fixtures WHERE round_no=? ORDER BY group_name,id', (round_no,)).fetchall()
-        sent=0; failed=[]
-        role_map={r[0]:r for r in teams}
-        for fid,group,home_id,away_id in fixture_rows:
-            home=role_map[home_id]; away=role_map[away_id]
+            if stage=='League':
+                for group,entries0 in groups.items():
+                    entries=list(entries0)
+                    if len(entries)%2: entries.append(None)
+                    n=len(entries); total=n-1
+                    if round_no>total: continue
+                    rot=entries[:]
+                    for _ in range(1,round_no): rot=[rot[0],rot[-1],*rot[1:-1]]
+                    for i in range(n//2):
+                        a,b=rot[i],rot[n-1-i]
+                        if a is not None and b is not None:
+                            home,away=(a,b) if (round_no+i)%2 else (b,a); pairs.append((group,home,away))
+            else:
+                # Knockout stages draw from the preceding completed stage's winners.
+                prior={'Knockouts':'League','Quarter-finals':'Knockouts','Semi-finals':'Quarter-finals','Final':'Semi-finals'}[stage]
+                winners=c.execute("SELECT winner_role_id FROM fs_fixtures_v2 WHERE guild_id=? AND stage=? AND status='completed' AND winner_role_id IS NOT NULL ORDER BY match_no",(ctx.guild.id,prior)).fetchall()
+                winner_ids=[x[0] for x in winners]
+                if stage=='Knockouts' and not winner_ids:
+                    # Automatic qualification: top two per group based on wins, then played; ties are deterministic by role name.
+                    completed=c.execute("SELECT home_role_id,away_role_id,winner_role_id FROM fs_fixtures_v2 WHERE guild_id=? AND stage='League' AND status='completed'",(ctx.guild.id,)).fetchall()
+                    stats={r[0]:[0,0] for r in teams}
+                    for h,a,w in completed:
+                        stats[h][1]+=1;stats[a][1]+=1
+                        if w in stats:stats[w][0]+=1
+                    winner_ids=[]
+                    for g,entries in groups.items():
+                        ranked=sorted(entries,key=lambda x:(-stats[x[0]][0],-stats[x[0]][1],x[1].lower()))
+                        winner_ids.extend(x[0] for x in ranked[:2])
+                if stage=='Quarter-finals' and not winner_ids:
+                    return await ctx.send('Record the Knockouts results first, or use the group-stage automatic qualification to create Knockouts.')
+                if stage in ('Semi-finals','Final') and not winner_ids:return await ctx.send(f'Record the {prior} results first.')
+                lookup={x[0]:x for x in teams}; winner_ids=[x for x in winner_ids if x in lookup]
+                if len(winner_ids)%2: return await ctx.send(f'{stage} requires an even number of qualified teams; use the manual qualification/override process before generating this stage.')
+                # Quarter-finals are 8 teams, semis 4, final 2; pair in qualification order.
+                for i in range(0,len(winner_ids),2): pairs.append((stage,lookup[winner_ids[i]],lookup[winner_ids[i+1]]))
+            if not pairs:return await ctx.send('No pairings could be generated for that stage/round. Check the number of teams and completed results.')
+            next_no=c.execute('SELECT COALESCE(MAX(match_no),0)+1 FROM fs_fixtures_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()[0]
+            for pair_index,(group,home,away) in enumerate(pairs):
+                # Alternate the home stadium each time the same two teams meet.
+                meetings=c.execute('SELECT COUNT(*) FROM fs_fixtures_v2 WHERE guild_id=? AND ((home_role_id=? AND away_role_id=?) OR (home_role_id=? AND away_role_id=?))',(ctx.guild.id,home[0],away[0],away[0],home[0])).fetchone()[0]
+                if meetings % 2:
+                    home,away=away,home
+                pairs[pair_index]=(group,home,away)
+                c.execute('INSERT INTO fs_fixtures_v2(guild_id,round_no,group_name,home_role_id,away_role_id,title,match_date,stage,match_no) VALUES(?,?,?,?,?,?,?,?,?)',(ctx.guild.id,round_no,group,home[0],away[0],extra,match_date,stage,next_no))
+                next_no+=1
+        # Show pairings here with role mentions. Stadium-channel announcements remain the job of !fixpost.
+        display=[]
+        for index,(group,home,away) in enumerate(pairs):
+            match_no=next_no-len(pairs)+index
+            home_name=discord.utils.escape_markdown(home[1])
+            away_name=discord.utils.escape_markdown(away[1])
+            # Every fixture has exactly one venue: the home team's registered stadium.
+            match_stadium=f'<#{home[2]}>' if home[2] else 'Stadium TBD'
+            display.append(f'**{group} · Match {match_no}**\n<@&{home[0]}>  <:VS:1570482898799169576>  <@&{away[0]}>\n🏟️ **Stadium:** {match_stadium}')
+        header=f'🏆 **{discord.utils.escape_markdown(t[0])}**\n**{stage.upper()} · ROUND {round_no} — {match_date.upper()}**\n━━━━━━━━━━━━━━━━━━━━'
+        footer='\n━━━━━━━━━━━━━━━━━━━━\nUse `!fixpost '+str(round_no)+'` to publish these fixtures in the home stadium channels.'
+        # Stay below Discord's 2,000-character message limit without splitting a match card.
+        chunks=[]; current=header
+        for item in display:
+            if len(current)+len(item)+len(footer)+2>1850:
+                chunks.append(current); current='🏆 **'+discord.utils.escape_markdown(t[0])+'** · **'+stage.upper()+' · ROUND '+str(round_no)+' · '+match_date.upper()+' (continued)**\n'
+            current+='\n\n'+item
+        chunks.append(current+footer)
+        # Temporarily make the participating team roles mentionable so these are real role pings.
+        guild_me=ctx.guild.me
+        can_manage=bool(guild_me and guild_me.guild_permissions.manage_roles)
+        can_ping_all=bool(guild_me and guild_me.guild_permissions.mention_everyone)
+        changed=[]; ping_warnings=[]
+        for rid in {team[0] for _group,home,away in pairs for team in (home,away)}:
+            role=ctx.guild.get_role(rid)
+            if role and not role.mentionable and not can_ping_all:
+                if can_manage and guild_me and role < guild_me.top_role:
+                    try:
+                        await role.edit(mentionable=True,reason='Temporarily enable tournament fixture role pings')
+                        changed.append(role)
+                    except discord.HTTPException:
+                        ping_warnings.append(role.name)
+                else:
+                    ping_warnings.append(role.name if role else str(rid))
+        try:
+            for chunk in chunks:
+                await ctx.send(chunk,allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False))
+        finally:
+            for role in changed:
+                try:
+                    await role.edit(mentionable=False,reason='Restore team role mentionability after fixture preview')
+                except discord.HTTPException:
+                    ping_warnings.append(role.name+' (restore failed)')
+        if ping_warnings:
+            await ctx.send('⚠️ Some team role pings may be blocked by Discord permissions or role hierarchy: '+', '.join(sorted(set(ping_warnings)))+'.',allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.command(name='fixpost')
+    async def tournament_fixpost(self,ctx,round_arg:str):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
+        # `!fixpost <round>` publishes ordinary fixtures; `!fixpost reserve <round>`
+        # publishes reserve fixtures only, preventing round-number collisions.
+        parts=round_arg.strip().split()
+        reserve_mode=bool(parts and parts[0].lower() in ('reserve','reserves'))
+        number_text=parts[1] if reserve_mode and len(parts)>1 else (parts[0] if parts and not reserve_mode else '')
+        try: round_no=int(number_text)
+        except (TypeError,ValueError): return await ctx.send('Usage: `!fixpost <round>` or `!fixpost reserve <round>`.')
+        if round_no<1:return await ctx.send('Round number must be positive.')
+        fixture_stage='Reserve' if reserve_mode else None
+        # Calendar dates are no longer used; fixtures are labelled by Match Day.
+        with db() as c:
+            if fixture_stage:
+                rows=c.execute(
+                    "SELECT id,group_name,home_role_id,away_role_id,title,match_date,stage,match_no "
+                    "FROM fs_fixtures_v2 WHERE guild_id=? AND round_no=? AND stage='Reserve' AND posted_message_id IS NULL "
+                    "ORDER BY group_name,match_no", (ctx.guild.id,round_no)
+                ).fetchall()
+            else:
+                rows=c.execute(
+                    "SELECT id,group_name,home_role_id,away_role_id,title,match_date,stage,match_no "
+                    "FROM fs_fixtures_v2 WHERE guild_id=? AND round_no=? AND stage<>'Reserve' AND posted_message_id IS NULL "
+                    "ORDER BY stage,group_name,match_no", (ctx.guild.id,round_no)
+                ).fetchall()
+            teams=c.execute(
+                'SELECT role_id,role_name,stadium_channel_id FROM fs_teams_v2 WHERE guild_id=?',
+                (ctx.guild.id,)
+            ).fetchall()
+            tour=c.execute('SELECT title FROM fs_tournament_v2 WHERE guild_id=? AND status=\'active\'',(ctx.guild.id,)).fetchone()
+        if not rows: return await ctx.send(f'No unpublished {"reserve " if reserve_mode else ""}fixtures found for Round {round_no}.')
+        if not tour: return await ctx.send('There is no active tournament.')
+        team_map={r[0]:r for r in teams}
+        sent=0; failed=[]; ping_warnings=[]
+        for fixture_id,group,home_id,away_id,extra,date,stage,match_no in rows:
+            home=team_map.get(home_id); away=team_map.get(away_id)
+            if not home or not away:
+                failed.append(f'Match {match_no} (team missing)')
+                continue
             channel=self.bot.get_channel(home[2])
             if channel is None:
                 try: channel=await self.bot.fetch_channel(home[2])
-                except (discord.HTTPException, discord.NotFound, discord.Forbidden): channel=None
-            if channel is None:
-                failed.append(str(fid)); continue
-            embed=discord.Embed(title=f'🏆 {fixture_title[:100]}', description=(
-                f'**{tour[0]} · Round {round_no} · {group}**\n\n'
-                f'<@&{home_id}> **VS** <@&{away_id}>\n\n'
-                f'🏟️ Home stadium: <#{home[2]}>\n📅 Match day: **{match_date}**\n🆔 Fixture ID: **{fid}**'), color=discord.Color.gold())
+                except (discord.HTTPException,discord.NotFound,discord.Forbidden): channel=None
+            if channel is None or not hasattr(channel,'send'):
+                failed.append(f'Match {match_no} ({home[1]} stadium unavailable)')
+                continue
+
+            # Ensure the home stadium is open to everyone before publishing.
+            # This updates only the @everyone overwrite; team/captain/member
+            # overwrites are left untouched. No channel message is sent.
             try:
-                msg=await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions(roles=True, users=False, everyone=False))
-                with db() as c: c.execute('UPDATE fs_fixtures SET posted_message_id=? WHERE id=?',(msg.id,fid))
+                everyone_perms = channel.permissions_for(ctx.guild.default_role)
+                if not everyone_perms.view_channel or not everyone_perms.send_messages or not everyone_perms.read_message_history:
+                    await channel.set_permissions(
+                        ctx.guild.default_role,
+                        view_channel=True,
+                        send_messages=True,
+                        read_message_history=True,
+                        reason='Open home stadium for tournament fixture announcement',
+                    )
+            except (discord.Forbidden, discord.HTTPException) as exc:
+                failed.append(f'Match {match_no} ({home[1]} stadium could not be unlocked: {type(exc).__name__})')
+                continue
+
+            guild_me=ctx.guild.me
+            can_manage=bool(guild_me and guild_me.guild_permissions.manage_roles)
+            can_ping_all=bool(guild_me and guild_me.guild_permissions.mention_everyone)
+            changed=[]
+            for rid in (home_id,away_id):
+                role=ctx.guild.get_role(rid)
+                if role and not role.mentionable and not can_ping_all:
+                    if can_manage and guild_me and role < guild_me.top_role:
+                        try:
+                            await role.edit(mentionable=True,reason='Temporarily enable tournament fixture notifications')
+                            changed.append(role)
+                        except discord.HTTPException:
+                            ping_warnings.append(role.name)
+                    else:
+                        ping_warnings.append(role.name)
+            content=(
+                f'🏆 **{discord.utils.escape_markdown(tour[0])}**\n'
+                f'**{"RESERVE ROUNDS" if stage == "Reserve" else discord.utils.escape_markdown(stage.upper())} · {discord.utils.escape_markdown(group.upper())} · ROUND {round_no} · MATCH {match_no}**\n'
+                f'📅 **Match Day {round_no}**  ·  {discord.utils.escape_markdown(group)}\n'
+                f'\n<@&{home_id}>  <:VS:1570482898799169576>  <@&{away_id}>\n'
+                f'🏟️ **Stadium:** {channel.mention}'
+            )
+            if extra: content += f'\n📜 **Rules / Deadline:** {extra}'
+            try:
+                posted=await channel.send(
+                    content,
+                    allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False,replied_user=False)
+                )
+                with db() as c:
+                    c.execute('UPDATE fs_fixtures_v2 SET posted_message_id=? WHERE guild_id=? AND id=?',
+                              (posted.id,ctx.guild.id,fixture_id))
                 sent+=1
-            except discord.HTTPException: failed.append(str(fid))
-        await ctx.send(f'✅ Round **{round_no}** generated for **{match_date}**. Posted **{sent}/{len(fixture_rows)}** fixtures to the home stadium channels.' + (f'\n⚠️ Could not post fixture IDs: {", ".join(failed)}' if failed else ''))
+            except discord.HTTPException:
+                failed.append(f'Match {match_no}')
+            finally:
+                for role in changed:
+                    try:
+                        await role.edit(mentionable=False,reason='Restore role mentionability after fixture notification')
+                    except discord.HTTPException:
+                        ping_warnings.append(role.name+' (restore failed)')
+        result=f'✅ Published **{sent}/{len(rows)}** match announcements. Each match is posted once in its home stadium and mentions both teams.'
+        if failed: result+='\n⚠️ Could not publish: '+', '.join(failed)
+        if ping_warnings: result+='\n⚠️ Some role pings may be blocked by Discord role hierarchy/permissions: '+', '.join(sorted(set(ping_warnings)))+'. Give the bot **Manage Roles** above the team roles, or **Mention Everyone**.'
+        await ctx.send(result,allowed_mentions=discord.AllowedMentions.none())
 
-    @tournament.command(name='schedule', aliases=['fixschedule'])
-    async def tournament_schedule(self, ctx):
+    @commands.command(name='fixschedule')
+    async def tournament_schedule(self,ctx,match_day:Optional[str]=None):
         if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
         with db() as c:
-            rows=c.execute('SELECT id,round_no,group_name,home_role_id,away_role_id,title,match_date,status FROM fs_fixtures ORDER BY round_no,group_name,id').fetchall()
-            names={r[0]:r[1] for r in c.execute('SELECT role_id,role_name FROM fs_teams').fetchall()}
-        if not rows: return await ctx.send('No fixtures have been generated yet.')
-        lines=[f'**#{i} · Round {r} · {g} · {d}**\n{names.get(h, str(h))} vs {names.get(a, str(a))} — {title} · {status}' for i,r,g,h,a,title,d,status in rows[:25]]
-        await ctx.send('📅 **Tournament Fixture Schedule**\n'+'\n\n'.join(lines))
-
-    @tournament.command(name='result', aliases=['fixresult'])
-    async def tournament_result(self, ctx, fixture_id: int, winner: discord.Role):
-        if not await self.dev_only(ctx): return
-        with db() as c:
-            row=c.execute('SELECT home_role_id,away_role_id,status FROM fs_fixtures WHERE id=?',(fixture_id,)).fetchone()
-            if not row: return await ctx.send('Unknown fixture ID.')
-            if winner.id not in row[:2]: return await ctx.send('Winner must be one of the two teams in that fixture.')
-            if row[2]=='completed': return await ctx.send('That fixture result has already been recorded.')
-            c.execute('BEGIN IMMEDIATE')
-            c.execute("UPDATE fs_fixtures SET status='completed',winner_role_id=? WHERE id=?",(winner.id,fixture_id))
-        await ctx.send(f'🏁 Result recorded: **{winner.name}** won fixture **#{fixture_id}**.')
-
-    @tournament.command(name='table', aliases=['standings'])
-    async def tournament_table(self, ctx):
-        if not await self.dev_only(ctx): return
-        with db() as c:
-            teams=c.execute('SELECT role_id,role_name,group_name FROM fs_teams').fetchall()
-            results=c.execute("SELECT home_role_id,away_role_id,winner_role_id FROM fs_fixtures WHERE status='completed'").fetchall()
-        if not teams: return await ctx.send('No teams registered.')
-        stats={r[0]:[r[1],r[2],0,0,0] for r in teams}
-        for home,away,winner in results:
-            if home in stats and away in stats:
-                stats[home][3]+=1; stats[away][3]+=1
-                if winner==home: stats[home][2]+=1
-                elif winner==away: stats[away][2]+=1
+            rows=c.execute(
+                'SELECT match_no,stage,round_no,group_name,home_role_id,away_role_id,match_date,status '
+                'FROM fs_fixtures_v2 WHERE guild_id=? ORDER BY round_no,stage,group_name,match_no',
+                (ctx.guild.id,)
+            ).fetchall()
+            names={r[0]:r[1] for r in c.execute('SELECT role_id,role_name FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchall()}
+        if not rows:return await ctx.send('No fixtures have been generated yet.')
         lines=[]
-        for group in sorted({v[1] for v in stats.values()}):
-            lines.append(f'**{group}**')
-            for role_id,v in sorted(((k,v) for k,v in stats.items() if v[1]==group),key=lambda x:(-x[1][2],x[1][0])):
-                lines.append(f'<@&{role_id}> — {v[2]} wins · {v[3]} played')
-        await ctx.send('🏆 **Tournament Standings**\n'+'\n'.join(lines), allowed_mentions=discord.AllowedMentions.none())
+        for mno,stage,rnd,group,h,a,day,status in rows:
+            lines.append(f'**{stage} · Round {rnd} · Match {mno} · Match Day {rnd} · {group}**\n<@&{h}> <:VS:1570482898799169576> <@&{a}> · {status}')
+        chunk='🏆 **TOURNAMENT FIXTURES**\n'
+        for line in lines:
+            if len(chunk)+len(line)+3>1850:
+                await ctx.send(chunk,allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False))
+                chunk='🏆 **TOURNAMENT FIXTURES (continued)**\n'
+            chunk+='\n'+line+'\n'
+        if chunk.strip(): await ctx.send(chunk,allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False))
+
+    @commands.command(name='fixresult')
+    async def tournament_result(self,ctx,match_no:int,winner:discord.Role):
+        if not await self.dev_only(ctx):return
+        if not ctx.guild:return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            row=c.execute('SELECT id,home_role_id,away_role_id,status FROM fs_fixtures_v2 WHERE guild_id=? AND match_no=?',(ctx.guild.id,match_no)).fetchone()
+            if not row:return await ctx.send('Unknown match number.')
+            if winner.id not in row[1:3]:return await ctx.send('Winner must be one of the two teams in that match.')
+            if row[3]=='completed':return await ctx.send('That match result is already recorded.')
+            c.execute("UPDATE fs_fixtures_v2 SET status='completed',winner_role_id=? WHERE guild_id=? AND id=?",(winner.id,ctx.guild.id,row[0]))
+        await ctx.send(f'🏁 **Match {match_no}** result recorded: **{discord.utils.escape_markdown(winner.name)}** won.',allowed_mentions=discord.AllowedMentions.none())
+
+    @tournament.command(name='table',aliases=['standings'])
+    async def tournament_table(self,ctx):
+        if not await self.dev_only(ctx):return
+        if not ctx.guild:return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            teams=c.execute('SELECT role_id,role_name,group_name FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchall()
+            results=c.execute("SELECT home_role_id,away_role_id,winner_role_id FROM fs_fixtures_v2 WHERE guild_id=? AND status='completed'",(ctx.guild.id,)).fetchall()
+            setting=c.execute('SELECT table_image_path FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        if not teams:return await ctx.send('No teams registered.')
+        groups=sorted({(r[2] or 'League').strip() for r in teams},key=lambda x:x.lower())
+        if len(groups)>1 or groups[0].lower()!='league':
+            choices=' · '.join(f'**{g}**' for g in groups)
+            m=await self.ask(ctx,f'📊 **Which group table would you like to view?**\nAvailable groups: {choices}\nReply with the group name or letter (A, B, C, etc.).')
+            if not m:return await ctx.send('Table request timed out.')
+            answer=m.content.strip().lower()
+            selected=next((g for g in groups if answer in {g.lower(),g.lower().replace('group ','')}),None)
+            if not selected:
+                # Accept a bare letter when stored group names are "Group A", "Group B", ...
+                selected=next((g for g in groups if g.lower().endswith(' '+answer) or g.lower()==f'group {answer}'),None)
+            if not selected:return await ctx.send('That group was not found. Run `!tour table` and choose one of the listed groups.')
+        else:
+            selected=groups[0]
+        stats={r[0]:{'name':r[1],'group':(r[2] or 'League').strip(),'p':0,'w':0,'d':0,'l':0,'pts':0} for r in teams}
+        for h,a,w in results:
+            if h not in stats or a not in stats or stats[h]['group']!=selected or stats[a]['group']!=selected:continue
+            stats[h]['p']+=1;stats[a]['p']+=1
+            if w==h:stats[h]['w']+=1;stats[h]['pts']+=3;stats[a]['l']+=1
+            elif w==a:stats[a]['w']+=1;stats[a]['pts']+=3;stats[h]['l']+=1
+            else:stats[h]['d']+=1;stats[a]['d']+=1;stats[h]['pts']+=1;stats[a]['pts']+=1
+        ranked=sorted(((rid,v) for rid,v in stats.items() if v['group']==selected),key=lambda x:(-x[1]['pts'],-x[1]['w'],-(x[1]['p']-x[1]['w']-x[1]['d']-x[1]['l']),x[1]['name'].lower()))
+        if not ranked:return await ctx.send(f'No teams found in {selected}.')
+        if not setting or not setting[0] or not __import__('os').path.isfile(setting[0]):
+            m=await self.ask(ctx,'🖼️ **Attach the standings background image** in your next message. It will be saved and reused for future tables.')
+            if not m or not m.attachments:return await ctx.send('No image attached; table background was not changed.')
+            att=m.attachments[0]
+            if not (att.content_type or '').startswith('image/'):return await ctx.send('Please attach an image file.')
+            import os
+            os.makedirs('football_sage_assets',exist_ok=True)
+            path=os.path.join('football_sage_assets',f'tournament_table_background_{ctx.guild.id}'+os.path.splitext(att.filename)[1][:8])
+            await att.save(path)
+            with db() as c:c.execute('UPDATE fs_tour_settings_v2 SET table_image_path=? WHERE guild_id=?',(path,ctx.guild.id))
+            setting=(path,)
+        try:
+            from PIL import Image,ImageDraw,ImageFont
+            import io,os
+            source=Image.open(setting[0]).convert('RGB')
+            W,H=source.size
+            # Preserve the original artwork at full colour; add only a light veil for text contrast.
+            bg=source.convert('RGBA')
+            veil=Image.new('RGBA',(W,H),(5,10,22,24))
+            canvas=Image.alpha_composite(bg,veil)
+            d=ImageDraw.Draw(canvas)
+            def translucent_round(target, xy, radius, fill, outline=None, width=1):
+                layer=Image.new('RGBA',target.size,(0,0,0,0))
+                ld=ImageDraw.Draw(layer)
+                ld.rounded_rectangle(xy,radius=radius,fill=fill,outline=outline,width=width)
+                target.alpha_composite(layer)
+            scale=min(W/1400,H/900)
+            def font(size,style='regular'):
+                candidates={
+                    'display':['/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf','/usr/share/fonts/truetype/liberation2/LiberationSerif-Bold.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'],
+                    'serif':['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf','/usr/share/fonts/truetype/liberation2/LiberationSerif-Regular.ttf'],
+                    'bold':['/usr/share/fonts/truetype/lato/Lato-Bold.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf'],
+                    'regular':['/usr/share/fonts/truetype/lato/Lato-Regular.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf']
+                }.get(style,[])
+                for fp in candidates:
+                    if os.path.isfile(fp):return ImageFont.truetype(fp,max(12,int(size*scale)))
+                return ImageFont.load_default()
+            title_font=font(56,'display');sub_font=font(30,'serif');head_font=font(23,'bold');row_font=font(22,'regular');small_font=font(17,'serif')
+            margin=int(W*.055); top=int(H*.075); bottom=int(H*.075)
+            # Elegant translucent panel keeps the uploaded artwork visible around and beneath the table.
+            panel=(margin,top,W-margin,H-bottom)
+            translucent_round(canvas,panel,radius=max(18,int(24*scale)),fill=(7,12,25,58),outline=(235,190,80,225),width=max(2,int(3*scale)))
+            d=ImageDraw.Draw(canvas)
+            cx=W//2
+            d.text((cx,top+int(H*.055)),'TOURNAMENT STANDINGS',font=title_font,fill=(255,255,255,255),anchor='mm',stroke_width=max(1,int(scale)),stroke_fill=(0,0,0,180))
+            d.text((cx,top+int(H*.125)),selected.upper(),font=sub_font,fill=(255,211,105,255),anchor='mm')
+            # Exactly eight teams maximum per page, with readable rows filling the available canvas.
+            page_count=(len(ranked)+7)//8
+            for page_index in range(page_count):
+                page=ranked[page_index*8:(page_index+1)*8]
+                # Each page gets a full-size image so the table remains legible even for large groups.
+                page_canvas=canvas.copy();d=ImageDraw.Draw(page_canvas)
+                table_left=margin+int(W*.035); table_right=W-margin-int(W*.035)
+                table_top=top+int(H*.19); table_bottom=H-bottom-int(H*.10)
+                headers=['POS','TEAM','P','W','D','L','PTS']
+                widths=[.08,.48,.08,.08,.08,.08,.12]
+                colx=[];acc=table_left
+                for frac in widths:
+                    colx.append(acc);acc+=int((table_right-table_left)*frac)
+                header_h=max(int(H*.075),int(58*scale))
+                row_gap=max(int(H*.012),int(8*scale))
+                available=table_bottom-(table_top+header_h)-row_gap*7
+                row_h=max(int(42*scale),available//8)
+                d.rounded_rectangle((table_left,table_top,table_right,table_top+header_h),radius=max(8,int(12*scale)),fill=(222,169,55,245))
+                for label,x in zip(headers,colx):d.text((x+int(10*scale),table_top+header_h//2),label,font=head_font,fill=(20,25,38,255),anchor='lm')
+                y=table_top+header_h+row_gap
+                for pos,(_,v) in enumerate(page,page_index*8+1):
+                    row_box=(table_left,y,table_right,y+row_h)
+                    fill=(255,255,255,18) if pos%2==0 else (10,18,34,24)
+                    translucent_round(page_canvas,row_box,radius=max(6,int(9*scale)),fill=fill,outline=(255,255,255,45),width=1)
+                    d=ImageDraw.Draw(page_canvas)
+                    values=[str(pos),v['name'],str(v['p']),str(v['w']),str(v['d']),str(v['l']),str(v['pts'])]
+                    for j,(value,x) in enumerate(zip(values,colx)):
+                        f=row_font if j==1 else head_font
+                        max_width=(colx[j+1]-x-int(18*scale)) if j<len(colx)-1 else table_right-x-int(12*scale)
+                        shown=value
+                        while j==1 and d.textbbox((0,0),shown,font=f)[2]>max_width and len(shown)>4:shown=shown[:-2]+'…'
+                        d.text((x+int(10*scale),y+row_h//2),shown,font=f,fill=(255,255,255,255),anchor='lm')
+                    y+=row_h+row_gap
+                footer=f'PAGE {page_index+1} OF {page_count}  •  {len(ranked)} TEAMS'
+                d.text((W//2,H-bottom-int(H*.045)),footer,font=small_font,fill=(235,240,250,255),anchor='mm')
+                out=io.BytesIO();page_canvas.convert('RGB').save(out,format='PNG');out.seek(0)
+                await ctx.send(f'📊 **{selected} standings · Page {page_index+1}/{page_count}**',file=discord.File(out,filename=f'tournament_{selected.lower().replace(" ","_")}_page_{page_index+1}.png'))
+        except Exception as exc:
+            await ctx.send(f'Could not render the standings image ({type(exc).__name__}). Please check that Pillow is installed and the saved background image is accessible.',allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.command(name='reserve')
+    async def reserve(self,ctx,*,argument=''):
+        if not await self.dev_only(ctx):return
+        if not ctx.guild:return await ctx.send('Use this command in the tournament server.')
+        arg=argument.strip()
+        reserve_limit=2
+        if arg.lower().startswith('status'):
+            team_name=arg[6:].strip()
+            with db() as c:
+                query='''SELECT t.role_id,t.role_name,r.user_id,
+                    (SELECT COUNT(*) FROM fs_team_members_v2 m WHERE m.guild_id=t.guild_id AND m.role_id=t.role_id)
+                    FROM fs_teams_v2 t LEFT JOIN fs_team_registrations_v2 r
+                    ON r.guild_id=t.guild_id AND r.role_id=t.role_id WHERE t.guild_id=?'''
+                teams=c.execute(query+' ORDER BY t.role_name COLLATE NOCASE',(ctx.guild.id,)).fetchall()
+                usage=dict(c.execute('SELECT role_id,used FROM fs_reserve_usage_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchall())
+            if team_name:
+                teams=[t for t in teams if t[1].casefold()==team_name.casefold()]
+                if not teams:return await ctx.send('Team name not found. Use the exact registered team name.')
+            if not teams:return await ctx.send('No teams have registered yet.')
+            pages=[teams[i:i+8] for i in range(0,len(teams),8)]
+            def make_reserve_embed(index):
+                e=discord.Embed(title=f'🏆 Reserve Status · {ctx.guild.name}', color=discord.Color.gold())
+                lines=[]
+                for n,(rid,name,captain_id,members) in enumerate(pages[index],start=index*8+1):
+                    used=usage.get(rid,0)
+                    lines.append(f'**{n}. {discord.utils.escape_markdown(name)}** — **{used}** reserves used')
+                e.description='\n'.join(lines)
+                return e
+            if len(pages)==1:return await ctx.send(embed=make_reserve_embed(0),allowed_mentions=discord.AllowedMentions.none())
+            view=_FootballTeamListView(ctx.author.id,pages,make_reserve_embed)
+            return await ctx.send(embed=make_reserve_embed(0),view=view,allowed_mentions=discord.AllowedMentions.none())
+        if not arg:
+            m=await self.ask(ctx,'Which match number should be reserved? Enter the public Match number.')
+            if not m:return await ctx.send('Reserve request timed out.')
+            arg=m.content.strip()
+        try:match_no=int(arg)
+        except ValueError:return await ctx.send('Usage: `!reserve <match number>` or `!reserve status [team name]`.')
+        m=await self.ask(ctx,'Which team is reserving this match? Type the registered team name (plain text, no role mention).')
+        if not m:return await ctx.send('Reserve request timed out.')
+        reserving=m.content.strip()
+        with db() as c:
+            row=c.execute('SELECT id,round_no,stage,home_role_id,away_role_id,group_name,title,match_date,status,posted_message_id FROM fs_fixtures_v2 WHERE guild_id=? AND match_no=?',(ctx.guild.id,match_no)).fetchone()
+            team=c.execute('SELECT role_id,role_name FROM fs_teams_v2 WHERE guild_id=? AND lower(role_name)=lower(?)',(ctx.guild.id,reserving)).fetchone()
+            if not row:return await ctx.send('Match number not found.')
+            if row[2]=='Reserve':return await ctx.send('A reserve-round fixture cannot itself be reserved again.')
+            if row[8] != 'open':return await ctx.send('This match is not available to reserve. It may already be reserved or completed.')
+            if not team or team[0] not in row[3:5]:return await ctx.send('The reserving team must be one of the two teams in that match.')
+            used_row=c.execute('SELECT used FROM fs_reserve_usage_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,team[0])).fetchone()
+            used=used_row[0] if used_row else 0
+            if used>=reserve_limit:return await ctx.send(f'{team[1]} has used its full reserve allowance (**{used}/2**).')
+            reserve_round=c.execute("SELECT COALESCE(MAX(round_no),0)+1 FROM fs_fixtures_v2 WHERE guild_id=? AND stage='Reserve' AND group_name=?",(ctx.guild.id,row[5])).fetchone()[0]
+            next_no=c.execute('SELECT COALESCE(MAX(match_no),0)+1 FROM fs_fixtures_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()[0]
+            updated=c.execute("UPDATE fs_fixtures_v2 SET status='reserved',reserve_team_name=?,original_round=?,original_match_no=? WHERE guild_id=? AND id=? AND status='open'",(team[1],row[1],match_no,ctx.guild.id,row[0]))
+            if updated.rowcount != 1:return await ctx.send('This match was just changed by another action. Check `!reserve status` and try again if needed.')
+            c.execute('INSERT INTO fs_reserve_usage_v2(guild_id,role_id,used) VALUES(?,?,1) ON CONFLICT(guild_id,role_id) DO UPDATE SET used=used+1',(ctx.guild.id,team[0]))
+            # Copy the original fixture's group, teams, stadium owner (home team),
+            # title/rules text and match-day label into the reserve-round fixture.
+            c.execute('INSERT INTO fs_fixtures_v2(guild_id,round_no,group_name,home_role_id,away_role_id,title,match_date,status,stage,match_no,original_round,original_match_no,reserve_team_name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',(ctx.guild.id,reserve_round,row[5],row[3],row[4],row[6],f'Reserve Round {reserve_round}','open','Reserve',next_no,row[1],match_no,team[1]))
+        await ctx.send(f'✅ Match **{match_no}** is now in **Reserve Round {reserve_round} · {discord.utils.escape_markdown(row[5])} · Match {next_no}**. Reserved by **{discord.utils.escape_markdown(team[1])}**. This team has used **{used+1}/2** reserves.',allowed_mentions=discord.AllowedMentions.none())
+
+    @tournament.command(name='end')
+    async def tournament_end(self,ctx):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            current=c.execute('SELECT title,status FROM fs_tournament_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+            teams=c.execute('SELECT role_id,role_name,stadium_channel_id FROM fs_teams_v2 WHERE guild_id=? ORDER BY role_name COLLATE NOCASE',(ctx.guild.id,)).fetchall()
+        if not current: return await ctx.send('There is no tournament to end.')
+        if current[1] != 'active': return await ctx.send('This tournament is already ended.')
+        team_lookup={name.casefold(): (rid,name) for rid,name,_channel_id in teams}
+        roster='\n'.join(f'• {discord.utils.escape_markdown(name)}' for _rid,name,_channel_id in teams)
+        prompt=f'🏆 **End {discord.utils.escape_markdown(current[0])}?**\n'
+        if teams:
+            prompt += f'Type the exact winning team name to save a winner.\nRegistered teams:\n{roster}\n\n'
+        else:
+            prompt += 'There are no registered teams. You can still end the tournament.\n\n'
+        prompt += 'Or type **END ANYWAY** to end it without recording a winner.'
+        m=await self.ask(ctx,prompt)
+        if not m:
+            return await ctx.send('No choice was made. The tournament remains active.')
+        choice=m.content.strip()
+        end_without_winner=choice.casefold() in {'end anyway','end-anyway','end'}
+        winner=None if end_without_winner else team_lookup.get(choice.casefold())
+        if not end_without_winner and not winner:
+            return await ctx.send('That team is not registered. The tournament remains active; run `!tour end` again and enter a registered team name or `END ANYWAY`.')
+        with db() as c:
+            result=c.execute("UPDATE fs_tournament_v2 SET status='ended' WHERE guild_id=? AND status='active'",(ctx.guild.id,))
+            if result.rowcount != 1:
+                return await ctx.send('Could not close the tournament because its status changed. Run `!tour end` again.')
+            # Keep legacy columns for database compatibility; only the winner field is used.
+            c.execute(
+                'INSERT INTO fs_tour_history_v2(guild_id,title,winner,runner_up,third_place,ended_at) VALUES(?,?,?,?,?,?)',
+                (ctx.guild.id,current[0],winner[1] if winner else '','','',int(time.time()))
+            )
+            c.execute('DELETE FROM fs_draw_state_v2 WHERE guild_id=?',(ctx.guild.id,))
+            # Remove tournament team data while preserving the archived history.
+            c.execute('DELETE FROM fs_reserve_usage_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_join_requests_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_members_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_registrations_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_team_registration_requests_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_fixtures_v2 WHERE guild_id=?',(ctx.guild.id,))
+            c.execute('DELETE FROM fs_tour_approvers_v2 WHERE guild_id=?',(ctx.guild.id,))
+        # Delete the Discord team roles and stadium channels after the database cleanup.
+        deleted_roles=0; deleted_channels=0; cleanup_errors=0
+        for role_id,_team_name,_channel_id in teams:
+            role=ctx.guild.get_role(role_id)
+            if role:
+                try:
+                    await role.delete(reason=f'Tournament ended: {current[0]}')
+                    deleted_roles+=1
+                except discord.HTTPException:
+                    cleanup_errors+=1
+        for _role_id,_team_name,channel_id in teams:
+            channel=ctx.guild.get_channel(channel_id)
+            if channel:
+                try:
+                    await channel.delete(reason=f'Tournament ended: {current[0]}')
+                    deleted_channels+=1
+                except discord.HTTPException:
+                    cleanup_errors+=1
+        with db() as c:
+            settings=c.execute('SELECT captain_role_id,vice_role_id FROM fs_tour_settings_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchone()
+        # Captain and vice-captain roles are pre-existing server roles selected
+        # during setup. Never delete them when a tournament ends.
+        message=f'🏆 **{discord.utils.escape_markdown(current[0])} has ended!**\n'
+        if winner:
+            message += f'🥇 **Winner:** {discord.utils.escape_markdown(winner[1])}\n'
+        else:
+            message += 'No winner was recorded.\n'
+        message += f'🧹 Deleted **{deleted_roles}** tournament team role(s) and **{deleted_channels}** stadium channel(s). Existing Captain and Vice-Captain roles were kept.\n'
+        if cleanup_errors:
+            message += f'⚠️ Discord blocked cleanup of {cleanup_errors} resource(s); check bot role/channel permissions and remove any leftovers manually.\n'
+        message += 'Tournament history has been preserved. Run `!tour history` to view the archive.'
+        await ctx.send(message,allowed_mentions=discord.AllowedMentions.none())
+
+
+    @tournament.command(name='delete')
+    async def tournament_delete_history(self, ctx, history_number: int):
+        if not await self.dev_only(ctx):
+            return
+        if not ctx.guild:
+            return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            rows = c.execute(
+                'SELECT id,title,winner FROM fs_tour_history_v2 WHERE guild_id=? ORDER BY id DESC',
+                (ctx.guild.id,)
+            ).fetchall()
+        if history_number < 1 or history_number > len(rows):
+            return await ctx.send(f'History number not found. There are {len(rows)} saved tournament(s). Run `!tour history` to see the numbered archive.')
+        selected = rows[history_number - 1]
+        await ctx.send(
+            f'⚠️ You are about to permanently delete history entry **#{history_number} — {discord.utils.escape_markdown(selected[1])}**. '
+            'Reply exactly `DELETE` within 60 seconds to confirm.'
+        )
+        def check(message):
+            return message.author.id == ctx.author.id and message.channel.id == ctx.channel.id
+        try:
+            confirmation = await self.bot.wait_for('message', timeout=60, check=check)
+        except asyncio.TimeoutError:
+            return await ctx.send('Deletion cancelled because confirmation timed out.')
+        if confirmation.content.strip().upper() != 'DELETE':
+            return await ctx.send('Deletion cancelled. Tournament history was not changed.')
+        with db() as c:
+            cur = c.execute(
+                'DELETE FROM fs_tour_history_v2 WHERE guild_id=? AND id=?',
+                (ctx.guild.id, selected[0])
+            )
+        if cur.rowcount:
+            await ctx.send(f'🗑️ Deleted tournament history entry **{discord.utils.escape_markdown(selected[1])}**.')
+        else:
+            await ctx.send('That history entry no longer exists; nothing was deleted.')
+
+    @tournament.command(name='history')
+    async def tournament_history(self,ctx):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
+        with db() as c:
+            rows=c.execute(
+                'SELECT title,winner,ended_at FROM fs_tour_history_v2 WHERE guild_id=? ORDER BY id DESC',
+                (ctx.guild.id,)
+            ).fetchall()
+        if not rows:return await ctx.send('No completed tournaments have been recorded in this server yet.')
+        try:
+            from PIL import Image,ImageDraw,ImageFont
+            import io,os
+            W,H=1200, max(420,190+len(rows)*145)
+            canvas=Image.new('RGB',(W,H),(12,18,34))
+            d=ImageDraw.Draw(canvas)
+            d.rounded_rectangle((28,28,W-28,H-28),radius=34,outline=(202,164,84),width=4)
+            def hist_font(size,bold=False):
+                paths=(['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf']
+                       if bold else ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'])
+                for path in paths:
+                    if os.path.isfile(path):return ImageFont.truetype(path,size)
+                return ImageFont.load_default()
+            title_f=hist_font(48,True);name_f=hist_font(30,True);small_f=hist_font(18)
+            d.text((W//2,78),'TOURNAMENT HALL OF FAME',font=title_f,fill=(248,218,151),anchor='mm')
+            d.text((W//2,128),'CHAMPIONS',font=small_f,fill=(180,194,218),anchor='mm')
+            y=165
+            for index,(title,winner,ended_at) in enumerate(rows):
+                d.rounded_rectangle((70,y,W-70,y+115),radius=22,fill=(25,34,55),outline=(92,105,130),width=2)
+                d.text((105,y+24),title[:55],font=name_f,fill=(255,255,255))
+                d.text((W-105,y+28),f'#{index+1}  ·  !tour delete {index+1}',font=small_f,fill=(248,218,151),anchor='ra')
+                d.text((105,y+78),'🏆 WINNER',font=small_f,fill=(255,215,120))
+                d.text((270,y+78),(winner or 'No winner recorded')[:45],font=small_f,fill=(255,255,255))
+                y+=135
+            out=io.BytesIO();canvas.save(out,format='PNG');out.seek(0)
+            await ctx.send('🏆 **Tournament Champions**',file=discord.File(out,filename='tournament_history.png'))
+        except Exception:
+            lines=['🏆 **TOURNAMENT CHAMPIONS**']
+            for index,(title,winner,_ended) in enumerate(rows,1):
+                lines.append(f'**#{index} — {title}**\n🏆 Winner: **{winner or "No winner recorded"}** · `!tour delete {index}`')
+            await ctx.send('\n\n'.join(lines),allowed_mentions=discord.AllowedMentions.none())
+
 
     @commands.command(name='gamechannel')
     async def gamechannel(self, ctx, action: str, channel: Optional[discord.TextChannel] = None):
         if not ctx.guild or not (ctx.author.guild_permissions.manage_guild or self.is_dev(ctx)):
             return await ctx.send('You need **Manage Server** permission to change game-channel restrictions.')
         action=action.lower()
-        if action not in {'disable','enable','list'}:
-            return await ctx.send('Usage: `!gamechannel disable #channel`, `!gamechannel enable #channel`, or `!gamechannel list`.')
+        if action not in {'disable','enable','list'}:return await ctx.send('Usage: `!gamechannel disable #channel`, `!gamechannel enable #channel`, or `!gamechannel list`.')
         if action=='list':
-            with db() as c: rows=c.execute('SELECT channel_id FROM fs_game_channels WHERE guild_id=?',(ctx.guild.id,)).fetchall()
+            with db() as c:rows=c.execute('SELECT channel_id FROM fs_game_channels WHERE guild_id=?',(ctx.guild.id,)).fetchall()
             return await ctx.send('🔇 Disabled game channels: '+(', '.join(f'<#{r[0]}>' for r in rows) if rows else 'None'))
         channel=channel or ctx.channel
         with db() as c:
-            if action=='disable':
-                c.execute('INSERT OR REPLACE INTO fs_game_channels(guild_id,channel_id,disabled_by,disabled_at) VALUES(?,?,?,?)',(ctx.guild.id,channel.id,ctx.author.id,int(time.time())))
-            else: c.execute('DELETE FROM fs_game_channels WHERE guild_id=? AND channel_id=?',(ctx.guild.id,channel.id))
+            if action=='disable':c.execute('INSERT OR REPLACE INTO fs_game_channels(guild_id,channel_id,disabled_by,disabled_at) VALUES(?,?,?,?)',(ctx.guild.id,channel.id,ctx.author.id,int(time.time())))
+            else:c.execute('DELETE FROM fs_game_channels WHERE guild_id=? AND channel_id=?',(ctx.guild.id,channel.id))
         await ctx.send(f'🔇 Game commands are now silently blocked in {channel.mention}.' if action=='disable' else f'🔊 Game commands are enabled again in {channel.mention}.')
 
 class Bot(commands.Bot):
@@ -11941,7 +14321,9 @@ class Bot(commands.Bot):
         await self.add_cog(Game(self));await self.add_cog(CarlStyleExtensions(self));await self.add_cog(EventsMissions(self))
         await self.add_cog(MMORPG(self))
         await self.add_cog(ShowdownCompetitive(self))
-        await self.add_cog(FootballSageTournament(self))
+        tournament_cog=FootballSageTournament(self)
+        await self.add_cog(tournament_cog)
+        await tournament_cog.restore_pending_join_views()
         self.add_view(TicketPanelView(self))
         self.add_view(TicketCloseView(self, 0))
         await load_pokemon_list();await self.tree.sync()
@@ -12128,6 +14510,9 @@ class Bot(commands.Bot):
                 await ctx.send('📦 Your Pokémon Storage is full. Upgrade it or make room before receiving another Pokémon.')
             return
         name = ctx.command.qualified_name if ctx.command else 'unknown'
+        is_tournament = bool(ctx.command and ctx.command.cog_name == 'FootballSageTournament')
+        if is_tournament:
+            print(f'[TOURNAMENT][COMMAND ERROR] command=!{name} | author_id={getattr(ctx.author, "id", "unknown")} | guild_id={getattr(ctx.guild, "id", "DM")} | error={type(original).__name__}: {original}')
         if name.lower().startswith('pv'):
             print(f'[SHOWDOWN][COMMAND ERROR] !{name}: {type(original).__name__}: {original}')
         if isinstance(original, commands.MissingRequiredArgument):
@@ -12154,7 +14539,8 @@ class Bot(commands.Bot):
         import traceback
         _started = getattr(ctx, '_pv_command_started', None)
         _elapsed = f' | elapsed={time.monotonic() - _started:.2f}s' if _started is not None else ''
-        print(f'\n[PokéVanta command error] command=!{name}{_elapsed} | author_id={getattr(ctx.author, "id", "unknown")} | guild_id={getattr(ctx.guild, "id", "DM")}')
+        log_label='TOURNAMENT' if is_tournament else 'PokéVanta'
+        print(f'\n[{log_label} command error] command=!{name}{_elapsed} | author_id={getattr(ctx.author, "id", "unknown")} | guild_id={getattr(ctx.guild, "id", "DM")}')
         traceback.print_exception(type(original), original, original.__traceback__)
         try:
             if name.lower().startswith('pv'):
@@ -12163,7 +14549,7 @@ class Bot(commands.Bot):
                     allowed_mentions=discord.AllowedMentions.none(),
                 )
             else:
-                await ctx.send('❌ This command failed unexpectedly. The full error has been printed in Termux. Please send the traceback to the bot maintainer.',
+                await ctx.send(('❌ This tournament command hit an unexpected error. The full traceback is in the bot console/terminal logs (Termux or hosting panel). Please share it with the bot maintainer.' if is_tournament else '❌ This command failed unexpectedly. The full traceback is in the bot console/terminal logs (Termux or hosting panel). Please share it with the bot maintainer.'),
                                allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException as send_error:
             print(f'Could not send command-error notice (missing permissions or API failure): {send_error!r}')
