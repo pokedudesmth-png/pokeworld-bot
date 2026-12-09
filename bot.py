@@ -12987,6 +12987,13 @@ class FootballSageTournament(commands.Cog):
             return await ctx.send('You already have an active team registration (questionnaire in progress or awaiting approval). Finish or cancel that registration before starting another.')
         # Atomically reserve this user's registration slot before starting the DM flow.
         with db() as c:
+            # Terminal request rows must not block a fresh registration through
+            # a table-level UNIQUE(guild_id,user_id) constraint.
+            c.execute(
+                "DELETE FROM fs_team_registration_requests_v2 "
+                "WHERE guild_id=? AND user_id=? AND status NOT IN ('pending','in_progress')",
+                (guild.id,ctx.author.id)
+            )
             reservation = c.execute(
                 "INSERT OR IGNORE INTO fs_team_registration_requests_v2 "
                 "(guild_id,user_id,role_name,colour_value,stadium_name,channel_template,picture_filename,picture_data,requested_at,status) "
@@ -13691,6 +13698,21 @@ class FootballSageTournament(commands.Cog):
             c.execute('UPDATE fs_team_registrations_v2 SET user_id=? WHERE guild_id=? AND role_id=?',(member.id,ctx.guild.id,row[0]))
             c.execute('INSERT OR IGNORE INTO fs_team_members_v2(guild_id,role_id,user_id,joined_at,is_vice) VALUES(?,?,?,?,0)',(ctx.guild.id,row[0],member.id,int(time.time())))
             c.execute('UPDATE fs_team_members_v2 SET is_vice=0 WHERE guild_id=? AND role_id=? AND user_id=?',(ctx.guild.id,row[0],member.id))
+        # Keep the original approval announcement in the stadium channel in sync.
+        with db() as c:
+            channel_row=c.execute('SELECT channel_id FROM fs_team_registrations_v2 WHERE guild_id=? AND role_id=?',(ctx.guild.id,row[0])).fetchone()
+        stadium_channel=ctx.guild.get_channel(channel_row[0]) if channel_row else None
+        if stadium_channel:
+            try:
+                async for announcement in stadium_channel.history(limit=100,oldest_first=True):
+                    if announcement.author.id==self.bot.user.id and announcement.content.startswith('🏟️ **NEW TEAM REGISTERED**'):
+                        updated=re.sub(r'(?m)^\*\*Captain:\*\* .*$',f'**Captain:** {member.mention}',announcement.content)
+                        if updated==announcement.content:
+                            updated=announcement.content.rstrip()+f'\n**Captain:** {member.mention}'
+                        await announcement.edit(content=updated,allowed_mentions=discord.AllowedMentions(users=True,roles=False,everyone=False))
+                        break
+            except discord.HTTPException as exc:
+                print(f'[FOOTBALL TEAMCAPTAIN] stadium announcement update failed: {exc!r}')
         await ctx.send(f'👑 {member.mention} is now captain of **{discord.utils.escape_markdown(row[1])}**. The previous captain role has been removed.')
 
     @commands.command(name='teamedit')
