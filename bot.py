@@ -13706,10 +13706,24 @@ class FootballSageTournament(commands.Cog):
             try:
                 async for announcement in stadium_channel.history(limit=100,oldest_first=True):
                     if announcement.author.id==self.bot.user.id and announcement.content.startswith('🏟️ **NEW TEAM REGISTERED**'):
-                        updated=re.sub(r'(?m)^\*\*Captain:\*\* .*$',f'**Captain:** {member.mention}',announcement.content)
-                        if updated==announcement.content:
-                            updated=announcement.content.rstrip()+f'\n**Captain:** {member.mention}'
-                        await announcement.edit(content=updated,allowed_mentions=discord.AllowedMentions(users=True,roles=False,everyone=False))
+                        # Replace the existing captain row in-place. Also collapse any
+                        # duplicate Captain rows left by an earlier buggy update.
+                        lines=announcement.content.splitlines()
+                        captain_line_found=False
+                        cleaned_lines=[]
+                        for line in lines:
+                            if re.match(r'^\s*(?:👑\s*)?\*\*Captain:\*\*',line,re.IGNORECASE):
+                                if not captain_line_found:
+                                    cleaned_lines.append(f'**Captain:** {member.mention}')
+                                    captain_line_found=True
+                                # Skip any additional Captain rows.
+                            else:
+                                cleaned_lines.append(line)
+                        if not captain_line_found:
+                            cleaned_lines.append(f'**Captain:** {member.mention}')
+                        updated='\n'.join(cleaned_lines)
+                        if updated != announcement.content:
+                            await announcement.edit(content=updated,allowed_mentions=discord.AllowedMentions(users=True,roles=False,everyone=False))
                         break
             except discord.HTTPException as exc:
                 print(f'[FOOTBALL TEAMCAPTAIN] stadium announcement update failed: {exc!r}')
