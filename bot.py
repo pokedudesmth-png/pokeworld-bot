@@ -14323,8 +14323,26 @@ class FootballSageTournament(commands.Cog):
         if not isinstance(result_channel, discord.TextChannel):
             return await ctx.send('First configure the result channel with `!tour resultchannel #channel`.')
         team_map = {name.casefold(): (int(role_id), name) for role_id, name in teams}
-        choices = '\n'.join(f'• {discord.utils.escape_markdown(name)}' for _, name in teams)
-        first_msg = await self.ask(ctx, '🏆 **MATCH RESULT**\nEnter the first team name exactly as registered:\n' + choices)
+        # If !result was used as a reply to a match post/image, preserve that image
+        # and include it with the result announcement in the configured results channel.
+        replied_message = None
+        if ctx.message.reference:
+            replied_message = ctx.message.reference.resolved
+            if replied_message is None and ctx.message.reference.message_id:
+                try:
+                    replied_message = await ctx.channel.fetch_message(ctx.message.reference.message_id)
+                except discord.HTTPException:
+                    replied_message = None
+        replied_images = []
+        if replied_message:
+            for attachment in getattr(replied_message, 'attachments', []):
+                content_type = (getattr(attachment, 'content_type', None) or '').lower()
+                if content_type.startswith('image/') or attachment.filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
+                    try:
+                        replied_images.append(await attachment.to_file())
+                    except (discord.HTTPException, OSError):
+                        pass
+        first_msg = await self.ask(ctx, '🏆 **MATCH RESULT**\nEnter the first team name:')
         if not first_msg: return await ctx.send('Result entry timed out. Nothing was changed.')
         first = team_map.get(first_msg.content.strip().casefold())
         if not first: return await ctx.send('I could not find that first team. Run `!result` again and use an exact registered team name.')
@@ -14365,7 +14383,11 @@ class FootballSageTournament(commands.Cog):
             winning_score, losing_score = (score1, score2) if winner_id == first[0] else (score2, score1)
             conclusion = f'🏆 **{discord.utils.escape_markdown(winner_name)} won {winning_score}-{losing_score} against {discord.utils.escape_markdown(loser_name)}!**'
         announcement = f'⚽ **MATCH RESULT · Match {fixture[1]}**\n{discord.utils.escape_markdown(first[1])} **{score1} - {score2}** {discord.utils.escape_markdown(second[1])}\n\n{conclusion}'
-        await result_channel.send(announcement, allowed_mentions=discord.AllowedMentions.none())
+        await result_channel.send(
+            announcement,
+            files=replied_images or None,
+            allowed_mentions=discord.AllowedMentions.none()
+        )
         await ctx.send(f'✅ Result recorded and posted in {result_channel.mention}. Updating the tournament standings now.', allowed_mentions=discord.AllowedMentions.none())
         await self.tournament_table.callback(self, ctx)
 
