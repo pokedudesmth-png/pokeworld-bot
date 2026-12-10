@@ -4389,7 +4389,7 @@ class Game(commands.Cog):
             'ccdelete', 'eventimage', 'eventtoken', 'eventitem', 'gamelogs'
         }
         categories = {
-            'start': 'Adventure', 'profile': 'Adventure', 'rpg': 'Exploration & Quests', 'rpgprofile': 'Exploration & Quests', 'trainers': 'Exploration & Quests', 'trainer': 'Exploration & Quests', 'gyms': 'Exploration & Quests', 'gym': 'Exploration & Quests', 'badges': 'Exploration & Quests', 'rival': 'Exploration & Quests', 'regions': 'Exploration & Quests', 'region': 'Exploration & Quests', 'travel': 'Exploration & Quests', 'explore': 'Exploration & Quests', 'hidden': 'Exploration & Quests', 'cave': 'Exploration & Quests', 'typemaster': 'Exploration & Quests', 'typequiz': 'Exploration & Quests', 'explorem': 'Exploration & Quests', 'egg': 'Exploration & Quests', 'eggs': 'Exploration & Quests', 'dungeon': 'Exploration & Quests', 'mega': 'Exploration & Quests', 'quest': 'Exploration & Quests', 'quests': 'Exploration & Quests', 'guild': 'Exploration & Quests', 'tour': 'Tournament', 'register': 'Tournament', 'jointeam': 'Tournament', 'teamapprove': 'Tournament', 'teamreject': 'Tournament', 'leaveteam': 'Tournament', 'teamlist': 'Tournament', 'teamvice': 'Tournament', 'teaminfo': 'Tournament', 'teamping': 'Tournament', 'teamchat': 'Tournament', 'teamforceadd': 'Tournament', 'teamforceremove': 'Tournament', 'tfa': 'Tournament', 'tfr': 'Tournament', 'teamcaptain': 'Tournament', 'teamedit': 'Tournament', 'teamdelete': 'Tournament', 'draw': 'Tournament', 'fixtures': 'Tournament', 'fixpost': 'Tournament', 'fixschedule': 'Tournament', 'fixresult': 'Tournament', 'reserve': 'Tournament', 'fish': 'Fishing & Events', 'events': 'Fishing & Events', 'event': 'Fishing & Events', 'eventhelp': 'Fishing & Events', 'missions': 'Fishing & Events', 'missionclaim': 'Fishing & Events', 'missionboard': 'Fishing & Events', 'mprewards': 'Fishing & Events', 'mpclaim': 'Fishing & Events', 'hunt': 'Adventure', 'hint': 'Adventure', 'catch': 'Adventure', 'cancel': 'Adventure', 'fix': 'Adventure',
+            'start': 'Adventure', 'profile': 'Adventure', 'rpg': 'Exploration & Quests', 'rpgprofile': 'Exploration & Quests', 'trainers': 'Exploration & Quests', 'trainer': 'Exploration & Quests', 'gyms': 'Exploration & Quests', 'gym': 'Exploration & Quests', 'badges': 'Exploration & Quests', 'rival': 'Exploration & Quests', 'regions': 'Exploration & Quests', 'region': 'Exploration & Quests', 'travel': 'Exploration & Quests', 'explore': 'Exploration & Quests', 'hidden': 'Exploration & Quests', 'cave': 'Exploration & Quests', 'typemaster': 'Exploration & Quests', 'typequiz': 'Exploration & Quests', 'explorem': 'Exploration & Quests', 'egg': 'Exploration & Quests', 'eggs': 'Exploration & Quests', 'dungeon': 'Exploration & Quests', 'mega': 'Exploration & Quests', 'quest': 'Exploration & Quests', 'quests': 'Exploration & Quests', 'guild': 'Exploration & Quests', 'tour': 'Tournament', 'register': 'Tournament', 'jointeam': 'Tournament', 'teamapprove': 'Tournament', 'teamreject': 'Tournament', 'leaveteam': 'Tournament', 'teamlist': 'Tournament', 'teamvice': 'Tournament', 'teaminfo': 'Tournament', 'teamping': 'Tournament', 'teamchat': 'Tournament', 'teamforceadd': 'Tournament', 'teamforceremove': 'Tournament', 'tfa': 'Tournament', 'tfr': 'Tournament', 'teamcaptain': 'Tournament', 'teamedit': 'Tournament', 'teamdelete': 'Tournament', 'draw': 'Tournament', 'fixtures': 'Tournament', 'fixpost': 'Tournament', 'fixschedule': 'Tournament', 'result': 'Tournament', 'reserve': 'Tournament', 'fish': 'Fishing & Events', 'events': 'Fishing & Events', 'event': 'Fishing & Events', 'eventhelp': 'Fishing & Events', 'missions': 'Fishing & Events', 'missionclaim': 'Fishing & Events', 'missionboard': 'Fishing & Events', 'mprewards': 'Fishing & Events', 'mpclaim': 'Fishing & Events', 'hunt': 'Adventure', 'hint': 'Adventure', 'catch': 'Adventure', 'cancel': 'Adventure', 'fix': 'Adventure',
             'pokedex': 'Box & Pokédex', 'dex': 'Box & Pokédex', 'box': 'Box & Pokédex', 'unclaimed': 'Box & Pokédex', 'info': 'Box & Pokédex', 'moves': 'Box & Pokédex',
             'select': 'Teams & Battles', 'setteam': 'Teams & Battles', 'team': 'Teams & Battles', 'legendarybattle': 'Teams & Battles', 'battle': 'Teams & Battles', 'challenge': 'Teams & Battles',
             'raid': 'Raids & Candies', 'candy': 'Raids & Candies', 'candyquests': 'Raids & Candies',
@@ -4446,7 +4446,6 @@ class Game(commands.Cog):
                 '`!fixtures` — Preview fixtures in the current channel.',
                 '`!fixpost <round>` — Publish ordinary fixtures in each home stadium and ping both team roles.',
                 '`!fixschedule` — View the generated match schedule.',
-                '`!fixresult <match number> <winning team role>` — Record a match winner.',
                 '`!tour table` — Generate/view tournament standings.'
             )), inline=False)
             embed.add_field(name='Reserves and player-facing commands', value='\n'.join((
@@ -4531,7 +4530,7 @@ class Game(commands.Cog):
                     'fixtures': 'View tournament fixtures.',
                     'fixpost': 'Post fixtures for a round.',
                     'fixschedule': 'View or update fixture scheduling.',
-                    'fixresult': 'Record a match result.',
+                    'result': 'Record a match result by entering the two teams and their scores.',
                     'reserve': 'Manage reserve players and matches.',
                     'box': 'View your Pokémon collection and manage stored Pokémon.',
                     'pokedex': 'Look up a Pokémon species, stats, types, abilities, and artwork.',
@@ -11928,7 +11927,7 @@ class FootballSageTournament(commands.Cog):
             );
             CREATE TABLE IF NOT EXISTS fs_tour_settings_v2(
                 guild_id INTEGER PRIMARY KEY, reserve_limit INTEGER NOT NULL DEFAULT 0,
-                table_image_path TEXT, channel_template TEXT NOT NULL DEFAULT ''
+                table_image_path TEXT, channel_template TEXT NOT NULL DEFAULT '', result_channel_id INTEGER
             );
             CREATE TABLE IF NOT EXISTS fs_reserve_usage_v2(
                 guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL,
@@ -12001,6 +12000,8 @@ class FootballSageTournament(commands.Cog):
                 c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN captain_role_id INTEGER")
             if 'vice_role_id' not in tour_settings_cols:
                 c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN vice_role_id INTEGER")
+            if 'result_channel_id' not in tour_settings_cols:
+                c.execute("ALTER TABLE fs_tour_settings_v2 ADD COLUMN result_channel_id INTEGER")
             # Keep the template snapshot on each pending request for stable approvals.
             registration_request_cols={r[1] for r in c.execute('PRAGMA table_info(fs_team_registration_requests_v2)').fetchall()}
             if 'channel_template' not in registration_request_cols:
@@ -12253,6 +12254,8 @@ class FootballSageTournament(commands.Cog):
                     saves=saves+excluded.saves, hattricks=hattricks+excluded.hattricks,
                     matches=matches+1''', (ctx.guild.id, uid, *values))
         await ctx.send(f'✅ Added match statistics for **{len(parsed)}** player(s) to **Round {round_no}**. Season totals remain unchanged in format.')
+        await ctx.send('📊 Refreshing the tournament standings from the updated goal totals...')
+        await self.tournament_table.callback(self, ctx)
 
     @commands.command(name='stats', aliases=['fstats', 'fballstats'])
     @commands.guild_only()
@@ -12794,6 +12797,15 @@ class FootballSageTournament(commands.Cog):
     async def tournament(self, ctx):
         # Intentionally silent: use !help tour for the paginated command list.
         return
+
+    @tournament.command(name='resultchannel', aliases=['result-channel'])
+    async def tournament_result_channel(self, ctx, channel: discord.TextChannel):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild or channel.guild.id != ctx.guild.id:
+            return await ctx.send('Choose a text channel from this server.')
+        with db() as c:
+            c.execute('INSERT INTO fs_tour_settings_v2(guild_id,reserve_limit,result_channel_id) VALUES(?,0,?) ON CONFLICT(guild_id) DO UPDATE SET result_channel_id=excluded.result_channel_id', (ctx.guild.id, channel.id))
+        await ctx.send(f'✅ Match results will be posted in {channel.mention}.', allowed_mentions=discord.AllowedMentions.none())
 
     @tournament.command(name='create')
     async def tournament_create(self, ctx, *, title=None):
@@ -14297,22 +14309,71 @@ class FootballSageTournament(commands.Cog):
             chunk+='\n'+line+'\n'
         if chunk.strip(): await ctx.send(chunk,allowed_mentions=discord.AllowedMentions(roles=True,users=False,everyone=False))
 
-    @commands.command(name='fixresult')
-    async def tournament_result(self,ctx,match_no:int,winner:discord.Role):
-        if not await self.dev_only(ctx):return
-        if not ctx.guild:return await ctx.send('Use this command in the tournament server.')
+    @commands.command(name='result')
+    @commands.guild_only()
+    async def tournament_result(self, ctx):
+        if not await self.dev_only(ctx): return
+        if not ctx.guild: return await ctx.send('Use this command in the tournament server.')
         with db() as c:
-            row=c.execute('SELECT id,home_role_id,away_role_id,status FROM fs_fixtures_v2 WHERE guild_id=? AND match_no=?',(ctx.guild.id,match_no)).fetchone()
-            if not row:return await ctx.send('Unknown match number.')
-            if winner.id not in row[1:3]:return await ctx.send('Winner must be one of the two teams in that match.')
-            if row[3]=='completed':return await ctx.send('That match result is already recorded.')
-            c.execute("UPDATE fs_fixtures_v2 SET status='completed',winner_role_id=? WHERE guild_id=? AND id=?",(winner.id,ctx.guild.id,row[0]))
-        await ctx.send(f'🏁 **Match {match_no}** result recorded: **{discord.utils.escape_markdown(winner.name)}** won.',allowed_mentions=discord.AllowedMentions.none())
+            teams = c.execute('SELECT role_id,role_name FROM fs_teams_v2 WHERE guild_id=? ORDER BY role_name COLLATE NOCASE', (ctx.guild.id,)).fetchall()
+            setting = c.execute('SELECT result_channel_id FROM fs_tour_settings_v2 WHERE guild_id=?', (ctx.guild.id,)).fetchone()
+        if len(teams) < 2:
+            return await ctx.send('At least two registered teams are needed before recording a result.')
+        result_channel = ctx.guild.get_channel(setting[0]) if setting and setting[0] else None
+        if not isinstance(result_channel, discord.TextChannel):
+            return await ctx.send('First configure the result channel with `!tour resultchannel #channel`.')
+        team_map = {name.casefold(): (int(role_id), name) for role_id, name in teams}
+        choices = '\n'.join(f'• {discord.utils.escape_markdown(name)}' for _, name in teams)
+        first_msg = await self.ask(ctx, '🏆 **MATCH RESULT**\nEnter the first team name exactly as registered:\n' + choices)
+        if not first_msg: return await ctx.send('Result entry timed out. Nothing was changed.')
+        first = team_map.get(first_msg.content.strip().casefold())
+        if not first: return await ctx.send('I could not find that first team. Run `!result` again and use an exact registered team name.')
+        second_msg = await self.ask(ctx, 'Enter the second team name exactly as registered:')
+        if not second_msg: return await ctx.send('Result entry timed out. Nothing was changed.')
+        second = team_map.get(second_msg.content.strip().casefold())
+        if not second: return await ctx.send('I could not find that second team. Run `!result` again and use an exact registered team name.')
+        if first[0] == second[0]: return await ctx.send('A team cannot play against itself. Run `!result` again.')
+        score1_msg = await self.ask(ctx, f'Enter **{discord.utils.escape_markdown(first[1])}** score (whole number):')
+        if not score1_msg: return await ctx.send('Result entry timed out. Nothing was changed.')
+        score2_msg = await self.ask(ctx, f'Enter **{discord.utils.escape_markdown(second[1])}** score (whole number):')
+        if not score2_msg: return await ctx.send('Result entry timed out. Nothing was changed.')
+        try:
+            score1, score2 = int(score1_msg.content.strip()), int(score2_msg.content.strip())
+            if score1 < 0 or score2 < 0: raise ValueError
+        except ValueError:
+            return await ctx.send('Scores must be whole numbers equal to or greater than 0. Run `!result` again.')
+        with db() as c:
+            fixture = c.execute('''SELECT id,match_no,status FROM fs_fixtures_v2 WHERE guild_id=?
+                AND ((home_role_id=? AND away_role_id=?) OR (home_role_id=? AND away_role_id=?))
+                ORDER BY CASE WHEN status='completed' THEN 1 ELSE 0 END, round_no, match_no LIMIT 1''',
+                (ctx.guild.id, first[0], second[0], second[0], first[0])).fetchone()
+            if not fixture:
+                return await ctx.send('These teams do not have a fixture against each other in this tournament.')
+            if fixture[2] == 'completed':
+                return await ctx.send(f'Match {fixture[1]} is already marked completed. I did not overwrite it.')
+            winner_id = first[0] if score1 > score2 else second[0] if score2 > score1 else None
+            c.execute("UPDATE fs_fixtures_v2 SET status='completed',winner_role_id=? WHERE guild_id=? AND id=?", (winner_id, ctx.guild.id, fixture[0]))
+            # Store the score against this result command so the standings' GF/GA columns update immediately.
+            c.execute('DELETE FROM fs_team_goal_reports_v1 WHERE guild_id=? AND source_message_id=?', (ctx.guild.id, ctx.message.id))
+            c.execute('INSERT INTO fs_team_goal_reports_v1(guild_id,source_message_id,role_id,gf,ga) VALUES(?,?,?,?,?)', (ctx.guild.id, ctx.message.id, first[0], score1, score2))
+            c.execute('INSERT INTO fs_team_goal_reports_v1(guild_id,source_message_id,role_id,gf,ga) VALUES(?,?,?,?,?)', (ctx.guild.id, ctx.message.id, second[0], score2, score1))
+        if winner_id is None:
+            conclusion = f'**{discord.utils.escape_markdown(first[1])}** drew **{score1}-{score2}** with **{discord.utils.escape_markdown(second[1])}**.'
+        else:
+            winner_name = first[1] if winner_id == first[0] else second[1]
+            loser_name = second[1] if winner_id == first[0] else first[1]
+            winning_score, losing_score = (score1, score2) if winner_id == first[0] else (score2, score1)
+            conclusion = f'🏆 **{discord.utils.escape_markdown(winner_name)} won {winning_score}-{losing_score} against {discord.utils.escape_markdown(loser_name)}!**'
+        announcement = f'⚽ **MATCH RESULT · Match {fixture[1]}**\n{discord.utils.escape_markdown(first[1])} **{score1} - {score2}** {discord.utils.escape_markdown(second[1])}\n\n{conclusion}'
+        await result_channel.send(announcement, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.send(f'✅ Result recorded and posted in {result_channel.mention}. Updating the tournament standings now.', allowed_mentions=discord.AllowedMentions.none())
+        await self.tournament_table.callback(self, ctx)
 
     @tournament.command(name='table',aliases=['standings'])
     async def tournament_table(self,ctx):
-        if not await self.dev_only(ctx):return
         if not ctx.guild:return await ctx.send('Use this command in the tournament server.')
+        if getattr(getattr(ctx, 'command', None), 'qualified_name', '') == 'tour table' and not self._member_is_server_admin(ctx.author):
+            return await ctx.send('🔒 `!tour table` is restricted to server admins.', allowed_mentions=discord.AllowedMentions.none())
         with db() as c:
             teams=c.execute('SELECT role_id,role_name,group_name FROM fs_teams_v2 WHERE guild_id=?',(ctx.guild.id,)).fetchall()
             results=c.execute("SELECT home_role_id,away_role_id,winner_role_id FROM fs_fixtures_v2 WHERE guild_id=? AND status='completed'",(ctx.guild.id,)).fetchall()
