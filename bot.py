@@ -12254,8 +12254,6 @@ class FootballSageTournament(commands.Cog):
                     saves=saves+excluded.saves, hattricks=hattricks+excluded.hattricks,
                     matches=matches+1''', (ctx.guild.id, uid, *values))
         await ctx.send(f'✅ Added match statistics for **{len(parsed)}** player(s) to **Round {round_no}**. Season totals remain unchanged in format.')
-        await ctx.send('📊 Refreshing the tournament standings from the updated goal totals...')
-        await self.tournament_table.callback(self, ctx)
 
     @commands.command(name='stats', aliases=['fstats', 'fballstats'])
     @commands.guild_only()
@@ -14388,8 +14386,7 @@ class FootballSageTournament(commands.Cog):
             files=replied_images or None,
             allowed_mentions=discord.AllowedMentions.none()
         )
-        await ctx.send(f'✅ Result recorded and posted in {result_channel.mention}. Updating the tournament standings now.', allowed_mentions=discord.AllowedMentions.none())
-        await self.tournament_table.callback(self, ctx)
+        await ctx.send(f'✅ Result recorded and posted in {result_channel.mention}. The standings data is updated; use `!tour table` to view it.', allowed_mentions=discord.AllowedMentions.none())
 
     @tournament.command(name='table',aliases=['standings'])
     async def tournament_table(self,ctx):
